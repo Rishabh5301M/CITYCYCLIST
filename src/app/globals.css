@@ -1,0 +1,263 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /*
+   * CityCyclist Design System Tokens
+   * Default: Dark navy/charcoal operational canvas (#070B14 / #0E1626 / #141F35)
+   * Optional light mode toggled via `.light` class on <html>.
+   */
+  :root {
+    --cc-bg-canvas: #070b14;
+    --cc-bg-surface: #0e1626;
+    --cc-bg-elevated: #141f35;
+    --cc-border: #1f2e4a;
+    --cc-border-strong: #2c4166;
+    --cc-text-primary: #f1f5f9;
+    --cc-text-secondary: #94a3b8;
+    --cc-text-muted: #64748b;
+
+    --cc-accent: #00e5ff;
+    --cc-accent-secondary: #22d3ee;
+
+    /* Route semantic colours */
+    --cc-route-fastest: #f97316;
+    --cc-route-cleanest: #22c55e;
+    --cc-route-flattest: #a855f7;
+    --cc-route-safest: #3b82f6;
+    --cc-route-balanced: #06b6d4;
+    --cc-route-coolest: #14b8a6;
+
+    /* Provenance semantic colours */
+    --cc-prov-measured: #22c55e;
+    --cc-prov-modelled: #38bdf8;
+    --cc-prov-estimated: #f59e0b;
+    --cc-prov-cached: #a78bfa;
+    --cc-prov-unknown: #64748b;
+
+    /* shadcn/ui HSL variable bindings (dark default) */
+    --background: 222 48% 5%;
+    --foreground: 210 40% 96%;
+
+    --card: 220 46% 10%;
+    --card-foreground: 210 40% 96%;
+
+    --popover: 220 45% 14%;
+    --popover-foreground: 210 40% 96%;
+
+    --primary: 186 100% 50%;
+    --primary-foreground: 222 48% 5%;
+
+    --secondary: 220 45% 14%;
+    --secondary-foreground: 210 40% 96%;
+
+    --muted: 219 41% 16%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 189 86% 53%;
+    --accent-foreground: 222 48% 5%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 219 41% 21%;
+    --input: 219 41% 21%;
+    --ring: 186 100% 50%;
+
+    --radius: 0.875rem;
+  }
+
+  /* Optional light mode toggle via <html class="light"> */
+  .light {
+    --cc-bg-canvas: #f8fafc;
+    --cc-bg-surface: #ffffff;
+    --cc-bg-elevated: #f1f5f9;
+    --cc-border: #e2e8f0;
+    --cc-border-strong: #cbd5e1;
+    --cc-text-primary: #0f172a;
+    --cc-text-secondary: #475569;
+    --cc-text-muted: #64748b;
+
+    --cc-accent: #0891b2;
+    --cc-accent-secondary: #06b6d4;
+
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    --primary: 192 91% 36%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
+
+    --muted: 210 40% 94%;
+    --muted-foreground: 215 16% 47%;
+
+    --accent: 189 94% 43%;
+    --accent-foreground: 222 47% 11%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 192 91% 36%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: dark;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  html.light {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--cc-bg-canvas);
+    color: var(--cc-text-primary);
+    @apply font-sans antialiased selection:bg-cyan-400/25 selection:text-cyan-100;
+  }
+
+  html.light body {
+    @apply selection:bg-cyan-600/20 selection:text-cyan-950;
+  }
+}
+
+@layer utilities {
+  /* Crisp, restrained surface utilities — zero garish glow spam */
+  .cc-surface {
+    background-color: var(--cc-bg-surface);
+    border: 1px solid var(--cc-border);
+    border-radius: 0.875rem;
+  }
+
+  .cc-surface-elevated {
+    background-color: var(--cc-bg-elevated);
+    border: 1px solid var(--cc-border);
+    border-radius: 1rem;
+  }
+
+  /* High-contrast semantic accent text tuned for both dark & light mode */
+  .text-cc-accent {
+    color: var(--cc-accent);
+  }
+
+  .cc-gis-grid {
+    background-image:
+      linear-gradient(to right, rgba(31, 46, 74, 0.24) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(31, 46, 74, 0.24) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  html.light .cc-gis-grid {
+    background-image:
+      linear-gradient(to right, rgba(148, 163, 184, 0.18) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+  }
+
+  /* Provenance badge contrast overrides for light mode */
+  html.light .cc-prov-measured {
+    color: #047857;
+    border-color: rgba(5, 150, 105, 0.35);
+    background-color: rgba(16, 185, 129, 0.1);
+  }
+  html.light .cc-prov-modelled {
+    color: #0369a1;
+    border-color: rgba(2, 132, 199, 0.35);
+    background-color: rgba(14, 165, 233, 0.1);
+  }
+  html.light .cc-prov-estimated {
+    color: #b45309;
+    border-color: rgba(217, 119, 6, 0.35);
+    background-color: rgba(245, 158, 11, 0.12);
+  }
+  html.light .cc-prov-cached {
+    color: #6d28d9;
+    border-color: rgba(124, 58, 237, 0.35);
+    background-color: rgba(139, 92, 246, 0.1);
+  }
+  html.light .cc-prov-unknown {
+    color: #475569;
+    border-color: rgba(100, 116, 139, 0.35);
+    background-color: rgba(148, 163, 184, 0.14);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Unlayered MapLibre dark/light overrides so cascade always beats maplibre-gl.css */
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib,
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  background-color: rgba(7, 11, 20, 0.85) !important;
+  color: #94a3b8 !important;
+  border: 1px solid rgba(31, 46, 74, 0.9) !important;
+  border-radius: 9999px !important;
+  font-size: 10px !important;
+  line-height: 18px !important;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 2px 26px 2px 10px !important;
+}
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner,
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib a {
+  color: #cbd5e1 !important;
+  background: transparent !important;
+}
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
+  background-color: rgba(14, 22, 38, 0.94) !important;
+  border-radius: 9999px !important;
+  filter: invert(0.85) hue-rotate(180deg);
+}
+html.light .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib,
+html.light .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact,
+html.light .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  color: #475569 !important;
+  border-color: rgba(203, 213, 225, 0.95) !important;
+}
+html.light .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib a {
+  color: #0f172a !important;
+}
+html.light .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  filter: none;
+}
+.maplibregl-ctrl-group {
+  background-color: rgba(14, 22, 38, 0.9) !important;
+  border: 1px solid #1f2e4a !important;
+  border-radius: 0.625rem !important;
+  overflow: hidden;
+}
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid #1f2e4a !important;
+}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(0.85);
+}
+html.light .maplibregl-ctrl-group {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: #e2e8f0 !important;
+}
+html.light .maplibregl-ctrl-group button + button {
+  border-top-color: #e2e8f0 !important;
+}
+html.light .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: none;
+}
