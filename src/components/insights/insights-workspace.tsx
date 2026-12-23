@@ -188,11 +188,11 @@ export function InsightsWorkspace() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-cc-accent">
-            Page 5 · Module H — City Insights &amp; Urban Analytics
+          <p className="text-[11px] font-semibold text-cc-accent">
+            City Insights
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Personal Mobility, Impact &amp; City Cycling Intelligence
+            Riding stats and city infrastructure gaps
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Analyze your saved riding footprint alongside real OSM cycling infrastructure gaps,
@@ -215,9 +215,9 @@ export function InsightsWorkspace() {
       <div className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-1">
         {(
           [
-            { id: 'personal', label: 'Personal Analytics (H1)', icon: BarChart3 },
-            { id: 'impact', label: 'Environmental Impact (H2)', icon: Leaf },
-            { id: 'urban', label: 'Urban Mobility Intelligence (H3)', icon: Map },
+            { id: 'personal', label: 'Personal Stats', icon: BarChart3 },
+            { id: 'impact', label: 'Environmental Impact', icon: Leaf },
+            { id: 'urban', label: 'City Gaps', icon: Map },
           ] as const
         ).map((t) => {
           const Icon = t.icon;
@@ -251,7 +251,7 @@ export function InsightsWorkspace() {
                 </Badge>
               ) : (
                 <Badge variant="outline" className="text-[11px]">
-                  Live localStorage ledger
+                  Saved in this browser
                 </Badge>
               )}
             </div>

@@ -672,7 +672,7 @@ export function PlannerSidebar({
             <div className="space-y-2.5 border-t border-border pt-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-medium text-muted-foreground">
-                  Objective Weights (Module A2)
+                  Route priorities
                 </span>
                 <button
                   type="button"

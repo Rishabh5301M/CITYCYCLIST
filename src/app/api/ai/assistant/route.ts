@@ -129,18 +129,30 @@ export async function POST(request: Request) {
 
   const env = getServerEnv();
   const contextJson = JSON.stringify(parsed.data.context);
+  const hadLlmKey = Boolean(env.geminiApiKey || env.openaiApiKey);
+  let llmAttemptedAndFailed = false;
 
   try {
     if (env.geminiApiKey) {
       const llmRes = await callGemini(env.geminiApiKey, parsed.data.message, contextJson);
       if (llmRes) return NextResponse.json(llmRes);
-    } else if (env.openaiApiKey) {
+      llmAttemptedAndFailed = true;
+    }
+    if (env.openaiApiKey) {
       const llmRes = await callOpenAi(env.openaiApiKey, parsed.data.message, contextJson);
       if (llmRes) return NextResponse.json(llmRes);
+      llmAttemptedAndFailed = true;
     }
   } catch {
-    // Gracefully fall back to local deterministic mode without crashing or leaking keys.
+    llmAttemptedAndFailed = hadLlmKey;
   }
 
-  return NextResponse.json(runDeterministicAssistant(parsed.data));
+  const fallback = runDeterministicAssistant(parsed.data);
+  if (llmAttemptedAndFailed) {
+    return NextResponse.json({
+      ...fallback,
+      modeLabel: 'Local deterministic fallback (LLM request failed)',
+    });
+  }
+  return NextResponse.json(fallback);
 }

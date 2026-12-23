@@ -140,6 +140,10 @@ export function EnvironmentWorkspace() {
           setEnvProv(json.provenance ?? 'modelled');
           setFetchedAt(json.fetchedAt ?? null);
         } else {
+          setHourly([]);
+          setCurrent(null);
+          setEnvProv('unknown');
+          setFetchedAt(null);
           setErrorMsg('Live Open-Meteo environment feed unavailable.');
         }
 
@@ -241,11 +245,11 @@ export function EnvironmentWorkspace() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-cc-accent">
-            Page 4 · Environmental Explorer
+          <p className="text-[11px] font-semibold text-cc-accent">
+            Environmental Explorer
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Urban Air Quality, Weather &amp; Monitoring Coverage
+            Air quality, weather, and stations
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Combine Open-Meteo CAMS 48-hour atmospheric trends with live OpenAQ v3 ground sensors

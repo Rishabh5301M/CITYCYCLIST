@@ -83,6 +83,7 @@ export function EnvironmentMap({
 }: EnvironmentMapProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const mapRef = React.useRef<maplibregl.Map | null>(null);
+  const [mapNotice, setMapNotice] = React.useState<string | null>(null);
   const [selectedStation, setSelectedStation] = React.useState<{
     name: string;
     pm25UgM3: number | null;
@@ -192,10 +193,16 @@ export function EnvironmentMap({
   React.useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const styleUrl = isLightMode ? MAP_DEFAULTS.lightStyleUrl : MAP_DEFAULTS.darkStyleUrl;
+    const primaryStyle = isLightMode ? MAP_DEFAULTS.lightStyleUrl : MAP_DEFAULTS.darkStyleUrl;
+    const fallbackStyle = isLightMode
+      ? MAP_DEFAULTS.fallbackLightStyleUrl
+      : MAP_DEFAULTS.fallbackDarkStyleUrl;
+    let triedFallback = false;
+    setMapNotice(null);
+
     const map = new maplibregl.Map({
       container: el,
-      style: styleUrl,
+      style: primaryStyle,
       center,
       zoom: 12.6,
       attributionControl: false,
@@ -203,6 +210,16 @@ export function EnvironmentMap({
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
     mapRef.current = map;
+
+    map.on('error', () => {
+      if (!triedFallback) {
+        triedFallback = true;
+        setMapNotice('Primary basemap unavailable — switched to fallback vector style.');
+        map.setStyle(fallbackStyle);
+      } else {
+        setMapNotice('Basemap tiles unreachable; vector overlays remain active.');
+      }
+    });
 
     map.on('load', () => {
       const attrib = el.querySelector('.maplibregl-ctrl-attrib');
@@ -266,6 +283,7 @@ export function EnvironmentMap({
       <div className="pointer-events-none absolute left-3 top-3 right-14 rounded-lg border border-border bg-surface/90 px-3 py-1.5 text-[11px] text-muted-foreground backdrop-blur">
         Estimated from ~45 km regional CAMS baseline + OSM road/park context — not street-level
         sensor readings.
+        {mapNotice ? <span className="ml-2 text-amber-300">· {mapNotice}</span> : null}
       </div>
 
       {/* Compact legend */}

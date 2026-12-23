@@ -143,7 +143,7 @@ export function ContextPanel({
         <Button asChild size="sm" className="w-full" onClick={onCompareClick}>
           <Link href={compareHref}>
             <GitCompare className="h-3.5 w-3.5" />
-            <span>Compare All Routes</span>
+            <span>Compare Routes</span>
           </Link>
         </Button>
         <div className="grid grid-cols-2 gap-2">

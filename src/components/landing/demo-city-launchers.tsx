@@ -84,18 +84,19 @@ export function DemoCityLaunchers() {
             key={city.id}
             className="flex flex-col transition-colors hover:border-cc-border-strong"
           >
-            <CardHeader>
+            <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">
-                <div
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-elevated"
-                  style={{ color: city.accentColor }}
-                >
-                  <Icon className="h-5 w-5" />
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: city.accentColor }}
+                  />
+                  <Icon className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
                 </div>
-                <span className="text-[11px] font-medium text-muted-foreground">
+                <span className="font-mono text-[11px] font-medium tabular-nums text-muted-foreground">
                   {meta
                     ? `${meta.nodeCount.toLocaleString()} nodes · ${meta.edgeCount.toLocaleString()} edges`
-                    : 'Loading graph...'}
+                    : 'Loading graph'}
                 </span>
               </div>
               <CardTitle className="mt-3 text-lg">{city.name}</CardTitle>
@@ -114,7 +115,7 @@ export function DemoCityLaunchers() {
               <Button asChild size="sm" variant="secondary" className="w-full justify-between">
                 <Link href={`/planner?city=${city.id}&preset=true`}>
                   <span>Launch {city.name} Demo</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Link>
               </Button>
             </CardContent>

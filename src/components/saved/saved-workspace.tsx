@@ -35,6 +35,7 @@ import {
   exportSavedJourneyReport,
 } from '@/lib/export/from-route';
 import {
+  DEFAULT_RIDER_PREFERENCES,
   clearRouteHistory,
   deleteRouteHistoryItem,
   formatDistance,
@@ -160,7 +161,7 @@ export function SavedWorkspace() {
   const [journeys, setJourneys] = React.useState<SavedJourney[]>([]);
   const [history, setHistory] = React.useState<RouteHistoryEntry[]>([]);
   const [destinations, setDestinations] = React.useState<SavedDestination[]>([]);
-  const [prefs, setPrefs] = React.useState<RiderPreferences>(() => loadRiderPreferences());
+  const [prefs, setPrefs] = React.useState<RiderPreferences>(DEFAULT_RIDER_PREFERENCES);
   const [loading, setLoading] = React.useState(true);
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
   const [toast, setToast] = React.useState<string | null>(null);
@@ -486,8 +487,8 @@ export function SavedWorkspace() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-cc-accent">
-            Module G · Smart Trip Planning &amp; Personalization
+          <p className="text-[11px] font-semibold text-cc-accent">
+            Saved &amp; Defaults
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
             Saved Journeys &amp; Preferences

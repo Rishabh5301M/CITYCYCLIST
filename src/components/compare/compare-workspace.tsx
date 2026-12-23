@@ -223,7 +223,7 @@ export function CompareWorkspace() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">Route Comparison &amp; Pareto</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Compare Routes</h1>
             {suite ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-elevated px-2.5 py-0.5 text-xs text-muted-foreground">
                 <Cpu className="h-3 w-3 text-cc-accent" />

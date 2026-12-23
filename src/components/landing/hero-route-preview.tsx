@@ -370,23 +370,23 @@ export function HeroRoutePreview() {
 
           {loading ? (
             <div className="absolute inset-0 flex items-center justify-center bg-[#060A12]/75 text-xs text-slate-300 backdrop-blur-[1px]">
-              <Cpu className="mr-2 h-4 w-4 animate-pulse text-cyan-400" />
-              Computing Pareto routes in Web Worker...
+              <Cpu className="mr-2 h-4 w-4 text-cyan-400" strokeWidth={1.5} />
+              Computing Pareto routes in Web Worker
             </div>
           ) : error ? (
             <div className="absolute inset-0 flex items-center justify-center bg-[#060A12]/85 p-4 text-center text-xs text-amber-200">
-              <AlertTriangle className="mr-2 h-4 w-4 shrink-0" />
+              <AlertTriangle className="mr-2 h-4 w-4 shrink-0" strokeWidth={1.5} />
               <span>Preview unavailable ({error})</span>
             </div>
           ) : null}
 
-          <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2 rounded-lg border border-[#1F2E4A] bg-[#070B14]/90 px-2.5 py-1 text-[10px] text-slate-300">
+          <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2 rounded-lg border border-[#1F2E4A] bg-[#070B14]/90 px-3 py-1 text-[11px] text-slate-300">
             <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-              <Cpu className="h-3 w-3 text-cyan-400" />
+              <Cpu className="h-3.5 w-3.5 text-cyan-400" strokeWidth={1.5} />
               {suite ? `${suite.computeTimeMs} ms` : '—'}
             </span>
             <span>·</span>
-            <span>
+            <span className="tabular-nums">
               {suite
                 ? `${suite.paretoFrontierIds.length} Pareto-optimal`
                 : fixture
@@ -424,7 +424,7 @@ export function HeroRoutePreview() {
                         {slot.label}
                       </span>
                       {alt?.route.isParetoOptimal ? (
-                        <span className="text-[10px] font-medium text-emerald-500">Pareto</span>
+                        <span className="text-[11px] font-medium text-emerald-500">Pareto</span>
                       ) : null}
                     </div>
                     <div className="font-mono text-xs tabular-nums text-muted-foreground">
@@ -440,60 +440,60 @@ export function HeroRoutePreview() {
             </div>
 
             {activeAlt ? (
-              <div className="space-y-3 rounded-xl border border-border bg-elevated p-3.5">
+              <div className="space-y-3 rounded-xl border border-border bg-elevated p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-foreground">
                     {activeSlotObj?.label ?? activeAlt.route.label} Trade-Offs
                   </span>
                   {activeAlt.route.isParetoOptimal ? (
-                    <Badge variant="measured" className="px-2 py-0 text-[10px]">
+                    <Badge variant="measured" className="px-2 py-0 text-[11px]">
                       Pareto Frontier
                     </Badge>
                   ) : (
-                    <Badge variant="unknown" className="px-2 py-0 text-[10px]">
+                    <Badge variant="unknown" className="px-2 py-0 text-[11px]">
                       Rank {activeAlt.paretoRank}
                     </Badge>
                   )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 lg:grid-cols-2">
-                  <div className="rounded-lg bg-surface px-2.5 py-2">
-                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                      <Clock className="h-3 w-3 text-orange-400" />
+                  <div className="rounded-lg bg-surface px-3 py-2">
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
                       Time / Dist
                     </div>
-                    <div className="mt-0.5 font-mono font-semibold tabular-nums">
+                    <div className="mt-1 font-mono font-semibold tabular-nums">
                       {(activeAlt.effortSummary.totalDurationS / 60).toFixed(1)} min ·{' '}
                       {(activeAlt.effortSummary.totalDistanceM / 1000).toFixed(2)} km
                     </div>
                   </div>
-                  <div className="rounded-lg bg-surface px-2.5 py-2">
-                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                      <Mountain className="h-3 w-3 text-purple-400" />
+                  <div className="rounded-lg bg-surface px-3 py-2">
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <Mountain className="h-3.5 w-3.5" strokeWidth={1.5} />
                       Ascent
                     </div>
-                    <div className="mt-0.5 font-mono font-semibold tabular-nums">
+                    <div className="mt-1 font-mono font-semibold tabular-nums">
                       {activeAlt.effortSummary.totalAscentM.toFixed(0)} m ·{' '}
                       {activeAlt.effortSummary.climbDifficultyLabel}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-surface px-2.5 py-2">
-                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                      <Wind className="h-3 w-3 text-emerald-400" />
+                  <div className="rounded-lg bg-surface px-3 py-2">
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <Wind className="h-3.5 w-3.5" strokeWidth={1.5} />
                       Inhaled PM2.5
                     </div>
-                    <div className="mt-0.5 font-mono font-semibold tabular-nums">
+                    <div className="mt-1 font-mono font-semibold tabular-nums">
                       {activeAlt.pollutionSummary.inhaledDoseUg !== null
                         ? `${activeAlt.pollutionSummary.inhaledDoseUg.toFixed(1)} µg`
                         : '—'}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-surface px-2.5 py-2">
-                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                      <Shield className="h-3 w-3 text-sky-400" />
+                  <div className="rounded-lg bg-surface px-3 py-2">
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <Shield className="h-3.5 w-3.5" strokeWidth={1.5} />
                       Safety Score
                     </div>
-                    <div className="mt-0.5 font-mono font-semibold tabular-nums">
+                    <div className="mt-1 font-mono font-semibold tabular-nums">
                       {activeAlt.safetySummary.avgScore.toFixed(1)} / 100
                     </div>
                   </div>

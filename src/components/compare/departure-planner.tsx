@@ -84,7 +84,7 @@ export function DeparturePlanner({
           <div>
             <CardTitle className="flex items-center gap-2 text-base">
               <Clock className="h-4 w-4 text-cc-accent" />
-              Departure-Time Planner (Module B5)
+              Departure-Time Planner
             </CardTitle>
             <CardDescription className="mt-1 text-xs">
               Based on hourly modelled Open-Meteo forecasts (~45 km CAMS grid). Ranks daytime &amp;

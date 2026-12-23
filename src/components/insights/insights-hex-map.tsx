@@ -71,6 +71,7 @@ export function InsightsHexMap({
 }: InsightsHexMapProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const mapRef = React.useRef<maplibregl.Map | null>(null);
+  const [mapNotice, setMapNotice] = React.useState<string | null>(null);
   const [selectedHex, setSelectedHex] = React.useState<HexCellProperties | null>(null);
 
   const stationFc = React.useMemo<GeoJSON.FeatureCollection>(() => {
@@ -138,10 +139,16 @@ export function InsightsHexMap({
   React.useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const styleUrl = isLightMode ? MAP_DEFAULTS.lightStyleUrl : MAP_DEFAULTS.darkStyleUrl;
+    const primaryStyle = isLightMode ? MAP_DEFAULTS.lightStyleUrl : MAP_DEFAULTS.darkStyleUrl;
+    const fallbackStyle = isLightMode
+      ? MAP_DEFAULTS.fallbackLightStyleUrl
+      : MAP_DEFAULTS.fallbackDarkStyleUrl;
+    let triedFallback = false;
+    setMapNotice(null);
+
     const map = new maplibregl.Map({
       container: el,
-      style: styleUrl,
+      style: primaryStyle,
       center,
       zoom: 12.2,
       attributionControl: false,
@@ -149,6 +156,16 @@ export function InsightsHexMap({
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
     mapRef.current = map;
+
+    map.on('error', () => {
+      if (!triedFallback) {
+        triedFallback = true;
+        setMapNotice('Primary basemap unavailable — switched to fallback vector style.');
+        map.setStyle(fallbackStyle);
+      } else {
+        setMapNotice('Basemap tiles unreachable; hex-grid overlay remains active.');
+      }
+    });
 
     map.on('load', () => {
       el.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
@@ -210,6 +227,7 @@ export function InsightsHexMap({
       <div ref={containerRef} className="h-full w-full" />
       <div className="absolute bottom-3 left-3 rounded-lg border border-border bg-surface/90 px-3 py-1.5 text-[10px] text-muted-foreground backdrop-blur">
         Turf.js 0.4 km hex grid · Click any cell for exact road km, junction counts &amp; station distance.
+        {mapNotice ? <span className="ml-2 text-amber-300">· {mapNotice}</span> : null}
       </div>
       {selectedHex ? (
         <div className="absolute left-3 top-3 w-60 rounded-xl border border-border bg-surface/95 p-3 text-xs shadow-panel backdrop-blur">

@@ -58,8 +58,8 @@ export function AssistantDrawer({
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'Ask me to adjust routing weights, explain why a route differs from Fastest, summarize your active trip report, or highlight the best forecast departure window.',
-      disclaimer: 'All numbers come strictly from CityCyclist deterministic engines.',
+      text: 'Ask to adjust route priorities, explain why a route differs from Fastest, summarize the active trip report, or find the best forecast departure hour.',
+      disclaimer: 'All numbers come from CityCyclist route and weather calculations.',
     },
   ]);
 

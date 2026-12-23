@@ -115,10 +115,11 @@ export function MethodologyView() {
           }
           const json = (await res.json()) as Record<string, unknown>;
           if (item.id === 'graph') {
+            const meta = json.meta as { nodeCount?: number; edgeCount?: number } | undefined;
             return {
               ...item,
               status: 'ok',
-              detail: `HTTP 200 · ${String((json.meta as { counts?: { nodes?: number; edges?: number } } | undefined)?.counts?.nodes ?? '?')} nodes`,
+              detail: `HTTP 200 · ${meta?.nodeCount ?? '?'} nodes · ${meta?.edgeCount ?? '?'} edges`,
             };
           }
           if (item.id === 'env') {

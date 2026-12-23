@@ -174,6 +174,7 @@ export function PlannerWorkspace() {
   }, []);
 
   // Hydrate Module G Rider Profile & Accessibility preferences when URL lacks explicit overrides
+  const [prefsHydrated, setPrefsHydrated] = React.useState(false);
   const prefsHydratedRef = React.useRef(false);
   React.useEffect(() => {
     if (prefsHydratedRef.current) return;
@@ -188,6 +189,7 @@ export function PlannerWorkspace() {
       avoidUnpaved: searchParams.has('avoid') ? prev.avoidUnpaved : prefs.avoidUnpaved,
       maxGrade: searchParams.has('maxGrade') ? prev.maxGrade : prefs.maxGradePct,
     }));
+    setPrefsHydrated(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -213,12 +215,13 @@ export function PlannerWorkspace() {
     };
   }, [state.city]);
 
-  // URL sync
+  // URL sync (deferred until initial preferences hydration completes to avoid double replace)
   React.useEffect(() => {
+    if (!prefsHydrated) return;
     const qs = serializePlannerStateToQuery(state);
     router.replace(`/planner?${qs}`, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }, [state, prefsHydrated]);
 
   const riderConfig: RiderConfig = React.useMemo(() => {
     const bike = BIKE_PHYSICS[state.bike];
@@ -827,16 +830,24 @@ export function PlannerWorkspace() {
     });
   }, [suite, state, envInfo]);
 
-  const departureLabels = React.useMemo(() => {
+  const [departureLabels, setDepartureLabels] = React.useState<
+    Array<{ offset: number; label: string }>
+  >(() => [
+    { offset: 0, label: 'Now (Live)' },
+    ...Array.from({ length: 23 }, (_, i) => ({ offset: i + 1, label: `+${i + 1}h` })),
+  ]);
+
+  React.useEffect(() => {
     const items: Array<{ offset: number; label: string }> = [{ offset: 0, label: 'Now (Live)' }];
+    const now = Date.now();
     for (let h = 1; h <= 23; h++) {
-      const target = new Date(Date.now() + h * 3_600_000);
+      const target = new Date(now + h * 3_600_000);
       items.push({
         offset: h,
         label: `+${h}h (${target.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`,
       });
     }
-    return items;
+    setDepartureLabels(items);
   }, []);
 
   const mapBanners = React.useMemo(() => {

@@ -8,10 +8,10 @@ import {
   Database,
   GitBranch,
   Layers,
+  ListChecks,
   MessageSquareText,
   PlayCircle,
   Shield,
-  Sparkles,
   Sun,
   Wind,
   Wrench,
@@ -21,7 +21,6 @@ import { DemoCityLaunchers } from '@/components/landing/demo-city-launchers';
 import { HeroRoutePreview } from '@/components/landing/hero-route-preview';
 import { LiveCityStrip } from '@/components/landing/live-city-strip';
 import { ProvenanceBadge } from '@/components/provenance-badge';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { DataProvenance } from '@/types/citycyclist';
@@ -119,7 +118,7 @@ const FEATURE_CARDS = [
   },
   {
     title: 'Explainable Decisions',
-    icon: Sparkles,
+    icon: ListChecks,
     description:
       'Transparent way-type splits, complex junction triggers, fastest-baseline deltas, worst-segment callouts, and one-click smart detours.',
   },
@@ -168,36 +167,35 @@ export default function LandingPage() {
     <div className="flex flex-col">
       {/* 1. Hero + 2. Interactive Multi-Route Visual Preview */}
       <section className="cc-gis-grid relative border-b border-border/70">
-        <div className="mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16">
+        <div className="mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-12">
           <div className="mx-auto max-w-3xl text-center">
-            <Badge variant="default" className="mb-5 px-3 py-1 text-xs">
-              Urban Mobility Intelligence · 3 Live Demo Cities
-            </Badge>
+            <p className="mb-4 text-xs font-medium text-cc-accent">
+              New Delhi · San Francisco · Bengaluru
+            </p>
             <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]">
-              Every ride deserves a better route.
+              Plan cycling routes for air, effort, and safety
             </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Calculate real trade-offs between cycling time, inhaled air-pollution exposure,
-              physical effort, and road infrastructure — powered by custom multi-objective A*
-              routing.
+            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Compare routes by travel time, estimated inhaled PM2.5, climbing effort, and road
+              infrastructure using live Open-Meteo and OpenAQ v3 data.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Button asChild size="lg">
                 <Link href="/planner?city=delhi&preset=true">
-                  <span>Start Planning — No Login</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <span>Open Route Planner</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                 </Link>
               </Button>
               <Button asChild variant="secondary" size="lg">
-                <a href="#demo-cities">Explore 3 Demo Cities</a>
+                <a href="#demo-cities">Browse Demo Cities</a>
               </Button>
             </div>
-            <p className="mt-5 text-xs font-medium tracking-wide text-muted-foreground">
-              Real OSM Graphs · OpenAQ v3 Measured · Open-Meteo CAMS · Free &amp; Open
+            <p className="mt-4 text-xs font-medium text-muted-foreground">
+              OpenStreetMap · OpenAQ v3 · Open-Meteo CAMS · Open source
             </p>
           </div>
 
-          <div className="mt-12 sm:mt-14">
+          <div className="mt-10 sm:mt-12">
             <HeroRoutePreview />
           </div>
         </div>
@@ -206,9 +204,9 @@ export default function LandingPage() {
       {/* 3. Three Core Dimensions */}
       <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
         <div className="mb-10 max-w-2xl">
-          <p className="text-xs font-medium text-cc-accent">Beyond Shortest-Path Navigation</p>
+          <p className="text-xs font-medium text-cc-accent">What Gets Scored</p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Three coupled urban cycling engines
+            Three route models run together
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Every route edge is evaluated simultaneously for respiratory exposure, biomechanical
@@ -221,15 +219,18 @@ export default function LandingPage() {
             const Icon = dim.icon;
             return (
               <Card key={dim.title} className="flex flex-col">
-                <CardHeader>
-                  <div
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-elevated"
-                    style={{ color: dim.color }}
-                  >
-                    <Icon className="h-5 w-5" />
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: dim.color }}
+                      />
+                      <CardTitle className="text-lg">{dim.title}</CardTitle>
+                    </div>
+                    <Icon className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
                   </div>
-                  <CardTitle className="mt-3 text-lg">{dim.title}</CardTitle>
-                  <code className="mt-1 inline-block w-fit rounded-md border border-border bg-elevated px-2.5 py-1 text-[11px] text-cc-accent">
+                  <code className="mt-2 inline-block w-fit rounded-md border border-border bg-elevated px-2 py-1 text-[11px] text-cc-accent">
                     {dim.formula}
                   </code>
                 </CardHeader>
@@ -248,13 +249,13 @@ export default function LandingPage() {
       <section className="border-y border-border/70 bg-surface/40">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
           <div className="mb-10 max-w-2xl">
-            <p className="text-xs font-medium text-cc-accent">Deterministic Architecture</p>
+            <p className="text-xs font-medium text-cc-accent">Routing Pipeline</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-              How the routing engine works
+              How routes are computed
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Graph indexing, telemetry enrichment, typed-array cost precomputation, and Pareto
-              dominance filtering run cleanly in a dedicated Web Worker with zero server lock-in.
+              Street graphs, live telemetry, edge costs, and Pareto filtering run in a browser Web
+              Worker.
             </p>
           </div>
 
@@ -295,9 +296,9 @@ export default function LandingPage() {
       <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium text-cc-accent">Live Environmental Telemetry</p>
+            <p className="text-xs font-medium text-cc-accent">Live Conditions</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-              Current conditions across demo cities
+              Current air and weather
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Real Open-Meteo weather and CAMS particulate forecasts paired with live OpenAQ v3
@@ -336,27 +337,27 @@ export default function LandingPage() {
       {/* 7. Feature Showcase Grid */}
       <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
         <div className="mb-10 max-w-2xl">
-          <p className="text-xs font-medium text-cc-accent">Product Capabilities</p>
+          <p className="text-xs font-medium text-cc-accent">Tools</p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Built for transparent decision-making
+            Check the numbers behind each route
           </h2>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURE_CARDS.map((feat) => {
             const Icon = feat.icon;
             return (
-              <Card key={feat.title}>
-                <CardHeader className="pb-2">
-                  <Icon className="h-5 w-5 text-cc-accent" />
-                  <CardTitle className="mt-3 text-base">{feat.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="text-xs leading-relaxed">
-                    {feat.description}
-                  </CardDescription>
-                </CardContent>
-              </Card>
+              <div key={feat.title} className="border-t border-border pt-4">
+                <div className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+                  <h3 className="text-base font-semibold tracking-tight text-foreground">
+                    {feat.title}
+                  </h3>
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  {feat.description}
+                </p>
+              </div>
             );
           })}
         </div>
@@ -367,9 +368,9 @@ export default function LandingPage() {
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <p className="text-xs font-medium text-cc-accent">Provenance First</p>
+              <p className="text-xs font-medium text-cc-accent">Data Sources</p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-                Data transparency without black boxes
+                How every number is labelled
               </h2>
               <p className="mt-2 text-sm text-muted-foreground">
                 Every environmental, elevation, safety, and routing metric carries an explicit
@@ -416,7 +417,7 @@ export default function LandingPage() {
         <Card className="overflow-hidden border-primary/25 bg-elevated/70">
           <CardContent className="flex flex-col items-center gap-6 px-6 py-12 text-center sm:px-10">
             <h2 className="max-w-xl text-2xl font-semibold tracking-tight sm:text-3xl">
-              Compare your next commute across air quality, effort, and safety.
+              Compare your next commute across air quality, effort, and safety
             </h2>
             <p className="max-w-xl text-sm text-muted-foreground">
               Free, open, zero login required. Saved routes and hazard reports persist locally in

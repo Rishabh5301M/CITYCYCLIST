@@ -120,13 +120,13 @@ export function LiveCityStrip() {
                 <div className="h-24 animate-pulse rounded-lg bg-elevated" />
               ) : (
                 <>
-                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="rounded-lg border border-border bg-elevated px-3 py-2">
-                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                        <Thermometer className="h-3 w-3 text-amber-400" />
+                      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <Thermometer className="h-3.5 w-3.5" strokeWidth={1.5} />
                         Temp / Feels
                       </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                      <div className="mt-1 font-mono text-sm font-semibold tabular-nums">
                         {cur?.temperatureC !== null && cur?.temperatureC !== undefined
                           ? `${cur.temperatureC.toFixed(1)}°C`
                           : '—'}
@@ -140,11 +140,11 @@ export function LiveCityStrip() {
                     </div>
 
                     <div className="rounded-lg border border-border bg-elevated px-3 py-2">
-                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                        <Wind className="h-3 w-3 text-sky-400" />
+                      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <Wind className="h-3.5 w-3.5" strokeWidth={1.5} />
                         Wind
                       </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                      <div className="mt-1 font-mono text-sm font-semibold tabular-nums">
                         {cur?.windSpeedKmh !== null && cur?.windSpeedKmh !== undefined
                           ? `${Math.round(cur.windSpeedKmh)} km/h`
                           : '—'}
@@ -158,7 +158,7 @@ export function LiveCityStrip() {
                   {/* CAMS Regional Baseline */}
                   <div className="flex items-center justify-between rounded-lg border border-border bg-elevated px-3 py-2 text-xs">
                     <div>
-                      <div className="text-[10px] text-muted-foreground">
+                      <div className="text-[11px] text-muted-foreground">
                         CAMS PM2.5 ·{' '}
                         {city.aqiScale === 'INDIA_NAQI' ? 'India NAQI (derived)' : 'US AQI'}
                       </div>
@@ -172,7 +172,7 @@ export function LiveCityStrip() {
                       {indiaNaqi && indiaNaqi.aqi !== null ? (
                         <>
                           <div className="text-sm font-semibold">{indiaNaqi.aqi}</div>
-                          <div className="text-[10px] text-muted-foreground">
+                          <div className="text-[11px] text-muted-foreground">
                             {indiaNaqi.category}
                           </div>
                         </>
@@ -183,7 +183,7 @@ export function LiveCityStrip() {
                               ? Math.round(cur.usAqi)
                               : '—'}
                           </div>
-                          <div className="text-[10px] text-muted-foreground">US AQI</div>
+                          <div className="text-[11px] text-muted-foreground">US AQI</div>
                         </>
                       )}
                     </div>
@@ -193,7 +193,7 @@ export function LiveCityStrip() {
                   <div className="rounded-lg border border-border bg-surface px-3 py-2 text-[11px]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                        <Radio className="h-3 w-3 text-emerald-400" />
+                        <Radio className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.5} />
                         OpenAQ Ground Sensor
                       </span>
                       <ProvenanceBadge
@@ -201,7 +201,7 @@ export function LiveCityStrip() {
                       />
                     </div>
                     {nearestStation ? (
-                      <div className="mt-1.5 flex items-center justify-between gap-2 text-muted-foreground">
+                      <div className="mt-2 flex items-center justify-between gap-2 text-muted-foreground">
                         <span className="truncate">
                           {nearestStation.name} ({nearestStation.distanceKm} km ·{' '}
                           {item.stations?.stations.length ?? 0} active)
