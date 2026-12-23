@@ -22,6 +22,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { AssistantDrawer } from '@/components/ai/assistant-drawer';
 import { ProvenanceBadge } from '@/components/provenance-badge';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Badge } from '@/components/ui/badge';
@@ -1214,6 +1215,32 @@ export function SavedWorkspace() {
           </CardContent>
         </Card>
       ) : null}
+
+      <AssistantDrawer
+        page="saved"
+        routes={journeys.slice(0, 6).map((j) => ({
+          id: j.id,
+          label: j.name,
+          profileId: j.profileId,
+          distanceKm: Number((j.snapshot.distanceM / 1000).toFixed(2)),
+          durationMin: Number((j.snapshot.durationS / 60).toFixed(1)),
+          ascentM: Number(j.snapshot.elevationGainM.toFixed(0)),
+          inhaledDoseUg: j.snapshot.totalInhaledDoseUg,
+          avgPm25UgM3: j.snapshot.avgPm25UgM3,
+          safetyScore: j.snapshot.safetyScore ?? 0,
+          shadePct:
+            j.snapshot.avgShadeFraction !== null ? Math.round(j.snapshot.avgShadeFraction * 100) : 0,
+          isParetoOptimal: true,
+          whySelected: [],
+        }))}
+        onExecuteAction={(action) => {
+          if (action.tool === 'generate_trip_report') {
+            const target =
+              journeys.find((j) => j.id === action.routeId) ?? journeys[0] ?? null;
+            if (target) exportSavedJourneyReport(target);
+          }
+        }}
+      />
     </div>
   );
 }

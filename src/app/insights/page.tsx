@@ -1,17 +1,16 @@
-import { RoutePlaceholder } from '@/components/layout/route-placeholder';
+import { Suspense } from 'react';
+import { InsightsWorkspace } from '@/components/insights/insights-workspace';
 
 export default function InsightsPage() {
   return (
-    <RoutePlaceholder
-      title="Trip Analytics & Personal Mobility Insights"
-      routeLabel="/insights"
-      targetPrompt="Planned — Prompt 9"
-      description="Track cumulative riding distance, estimated PM2.5 dose avoided compared to fastest routes, energy expended, and CO2 emissions displaced."
-      plannedScope={[
-        'Zero-config localStorage trip ledger (optional Supabase PostGIS sync)',
-        'Historical exposure-avoided & distance breakdown charts',
-        'Explicit provenance labels separating estimates from measured rides',
-      ]}
-    />
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-[1440px] px-4 py-12 text-xs text-muted-foreground">
+          Loading City Insights Dashboard...
+        </div>
+      }
+    >
+      <InsightsWorkspace />
+    </Suspense>
   );
 }

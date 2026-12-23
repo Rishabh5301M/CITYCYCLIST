@@ -17,6 +17,8 @@ const publicEnvSchema = z.object({
 const serverEnvSchema = z.object({
   OPENAQ_API_KEY: z.string().optional(),
   OPEN_METEO_API_KEY: z.string().optional(),
+  GEMINI_API_KEY: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional(),
   OVERPASS_API_URL: z.string().url().optional(),
   ELEVATION_API_URL: z.string().url().optional(),
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
@@ -56,6 +58,8 @@ export function getServerEnv() {
   const parsed = serverEnvSchema.safeParse({
     OPENAQ_API_KEY: emptyToUndefined(process.env.OPENAQ_API_KEY),
     OPEN_METEO_API_KEY: emptyToUndefined(process.env.OPEN_METEO_API_KEY),
+    GEMINI_API_KEY: emptyToUndefined(process.env.GEMINI_API_KEY),
+    OPENAI_API_KEY: emptyToUndefined(process.env.OPENAI_API_KEY),
     OVERPASS_API_URL: emptyToUndefined(process.env.OVERPASS_API_URL),
     ELEVATION_API_URL: emptyToUndefined(process.env.ELEVATION_API_URL),
     NEXT_PUBLIC_SUPABASE_URL: emptyToUndefined(process.env.NEXT_PUBLIC_SUPABASE_URL),
@@ -66,6 +70,8 @@ export function getServerEnv() {
     return {
       openAqApiKey: undefined,
       openMeteoApiKey: undefined,
+      geminiApiKey: undefined,
+      openaiApiKey: undefined,
       overpassApiUrl: 'https://overpass-api.de/api/interpreter',
       elevationApiUrl: 'https://api.open-meteo.com/v1/elevation',
       supabaseUrl: undefined,
@@ -76,6 +82,8 @@ export function getServerEnv() {
   return {
     openAqApiKey: parsed.data.OPENAQ_API_KEY,
     openMeteoApiKey: parsed.data.OPEN_METEO_API_KEY,
+    geminiApiKey: parsed.data.GEMINI_API_KEY,
+    openaiApiKey: parsed.data.OPENAI_API_KEY,
     overpassApiUrl: parsed.data.OVERPASS_API_URL ?? 'https://overpass-api.de/api/interpreter',
     elevationApiUrl: parsed.data.ELEVATION_API_URL ?? 'https://api.open-meteo.com/v1/elevation',
     supabaseUrl: parsed.data.NEXT_PUBLIC_SUPABASE_URL,

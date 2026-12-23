@@ -58,6 +58,8 @@ import type {
   StationLookupResult,
 } from '@/types/citycyclist';
 import { AnalyticsDrawer, type AnalyticsTab } from './analytics-drawer';
+import { AssistantDrawer } from '@/components/ai/assistant-drawer';
+import type { AssistantToolAction } from '@/lib/ai/assistant';
 import { ContextPanel } from './context-panel';
 import type { MapClickMode } from './planner-map';
 import { PlannerSidebar, type SidebarTab } from './planner-sidebar';
@@ -1031,6 +1033,64 @@ export function PlannerWorkspace() {
           {mobileSheet === 'context' ? contextNode : renderSidebar(true)}
         </div>
       </div>
+
+      {/* Grounded AI Assistant Slide-Over Drawer */}
+      <AssistantDrawer
+        page="planner"
+        city={state.city}
+        selectedRouteId={state.selectedRouteId}
+        envProvenance={envInfo.provenance}
+        openAqStatus={
+          envInfo.stations?.status === 'available'
+            ? `${envInfo.stations.stations.length} active measured station(s)`
+            : 'unavailable'
+        }
+        routes={(suite?.alternatives ?? []).map((a) => ({
+          id: a.route.id,
+          label: a.route.label,
+          profileId: a.route.profileId,
+          distanceKm: Number((a.effortSummary.totalDistanceM / 1000).toFixed(2)),
+          durationMin: Number((a.effortSummary.totalDurationS / 60).toFixed(1)),
+          ascentM: Number(a.effortSummary.totalAscentM.toFixed(0)),
+          inhaledDoseUg: a.pollutionSummary.inhaledDoseUg,
+          avgPm25UgM3: a.pollutionSummary.avgPm25UgM3,
+          safetyScore: Number(a.safetySummary.avgScore.toFixed(1)),
+          shadePct: Math.round(a.thermalSummary.avgShadeFraction * 100),
+          isParetoOptimal: a.route.isParetoOptimal,
+          whySelected: a.whySelected,
+          worstEdgeId: a.problematicSegment?.edgeId ?? null,
+          worstEdgeLabel: a.problematicSegment?.roadName ?? null,
+        }))}
+        onExecuteAction={(action: AssistantToolAction) => {
+          if (action.tool === 'apply_route_preferences') {
+            setState((prev) => ({
+              ...prev,
+              ...(action.profileId ? { profile: action.profileId } : {}),
+              ...(action.cyclistProfile ? { rider: action.cyclistProfile } : {}),
+              ...(action.weights ? { weights: action.weights } : {}),
+              ...(action.avoidUnpaved !== undefined ? { avoidUnpaved: action.avoidUnpaved } : {}),
+              ...(action.avoidSteep !== undefined ? { avoidSteep: action.avoidSteep } : {}),
+              ...(action.avoidNoCycleway !== undefined
+                ? { avoidNoCycleway: action.avoidNoCycleway }
+                : {}),
+              ...(action.avoidStairs !== undefined ? { avoidStairs: action.avoidStairs } : {}),
+            }));
+            setSidebarTab('tune');
+          } else if (action.tool === 'explain_route_comparison' && action.focusRouteId) {
+            setState((prev) => ({ ...prev, selectedRouteId: action.focusRouteId }));
+          } else if (action.tool === 'recommend_departure_window' && action.recommendedHourOffset !== null) {
+            setState((prev) => ({ ...prev, depHourOffset: action.recommendedHourOffset! }));
+          } else if (action.tool === 'generate_trip_report') {
+            handleExportReport();
+          } else if (action.tool === 'modify_alternative_route') {
+            if (action.operation === 'select_route' && action.routeId) {
+              setState((prev) => ({ ...prev, selectedRouteId: action.routeId }));
+            } else if (action.operation === 'detour_worst_segment' && action.edgeId && selectedAlt) {
+              void handleSimulateDetour(selectedAlt, action.edgeId);
+            }
+          }
+        }}
+      />
     </div>
   );
 }

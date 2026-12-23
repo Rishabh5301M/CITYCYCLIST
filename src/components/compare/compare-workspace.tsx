@@ -27,6 +27,7 @@ import type {
   StationLookupResult,
 } from '@/types/citycyclist';
 import { ComparisonMatrix } from './comparison-matrix';
+import { AssistantDrawer } from '@/components/ai/assistant-drawer';
 import { DeparturePlanner } from './departure-planner';
 import { ParetoExplorer } from './pareto-explorer';
 import { SmartDetourPanel } from './smart-detour-panel';
@@ -320,6 +321,41 @@ export function CompareWorkspace() {
           No computed routes available for comparison.
         </div>
       )}
+
+      <AssistantDrawer
+        page="compare"
+        city={cityId}
+        selectedRouteId={selectedRouteId}
+        envProvenance={envProv}
+        openAqStatus={
+          stations?.status === 'available'
+            ? `${stations.stations.length} active measured station(s)`
+            : 'unavailable'
+        }
+        routes={(suite?.alternatives ?? []).map((a) => ({
+          id: a.route.id,
+          label: a.route.label,
+          profileId: a.route.profileId,
+          distanceKm: Number((a.effortSummary.totalDistanceM / 1000).toFixed(2)),
+          durationMin: Number((a.effortSummary.totalDurationS / 60).toFixed(1)),
+          ascentM: Number(a.effortSummary.totalAscentM.toFixed(0)),
+          inhaledDoseUg: a.pollutionSummary.inhaledDoseUg,
+          avgPm25UgM3: a.pollutionSummary.avgPm25UgM3,
+          safetyScore: Number(a.safetySummary.avgScore.toFixed(1)),
+          shadePct: Math.round(a.thermalSummary.avgShadeFraction * 100),
+          isParetoOptimal: a.route.isParetoOptimal,
+          whySelected: a.whySelected,
+          worstEdgeId: a.problematicSegment?.edgeId ?? null,
+          worstEdgeLabel: a.problematicSegment?.roadName ?? null,
+        }))}
+        onExecuteAction={(action) => {
+          if (action.tool === 'explain_route_comparison' && action.focusRouteId) {
+            setSelectedRouteId(action.focusRouteId);
+          } else if (action.tool === 'modify_alternative_route' && action.routeId) {
+            setSelectedRouteId(action.routeId);
+          }
+        }}
+      />
     </div>
   );
 }
