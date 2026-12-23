@@ -181,7 +181,10 @@ export function DeparturePlanner({
                         {w.apparentTemperatureC !== null ? `${w.apparentTemperatureC}°` : '—'}
                       </td>
                       <td className="px-3 py-2 text-right font-mono tabular-nums">
-                        {w.precipitationProbabilityPct ?? 0}%
+                        {w.precipitationProbabilityPct !== null &&
+                        w.precipitationProbabilityPct !== undefined
+                          ? `${w.precipitationProbabilityPct}%`
+                          : '—'}
                       </td>
                       <td className="px-3 py-2 text-right font-mono tabular-nums">
                         {w.uvIndex !== null ? w.uvIndex.toFixed(0) : '—'}

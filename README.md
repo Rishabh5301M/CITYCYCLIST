@@ -12,7 +12,7 @@ CityCyclist is a multi-objective cycling route planning and urban mobility intel
 | --- | --- | --- |
 | **Landing** | `/` | Interactive live multi-route preview, 3 core dimensions, engine pipeline, live city conditions strip, 3 demo launchers, transparency table |
 | **Route Planner** | `/planner` | Interactive MapLibre GL workspace, 10 profile presets, 7 live objective weight sliders, multi-stop waypoints, round-trip loops, C2/C3 layers, C4 crowdsourced hazard reports, Module F POIs, bottom Analytics & Environmental Replay drawer, GPX/GeoJSON/Report exports |
-| **Route Comparison** | `/compare` | Side-by-side matrix, dual-axis & uncertainty bar charts, interactive 5-objective Pareto Frontier explorer, Module B5 Departure-Time Planner, Smart Detour calculator |
+| **Route Comparison** | `/compare` | Side-by-side matrix, dual-axis & sensitivity-range bar charts, interactive 5-objective Pareto Frontier explorer, Module B5 Departure-Time Planner, Smart Detour calculator |
 | **Environmental Explorer** | `/environment` | City-scale 48 h (`pastDays=1` + forecast) Open-Meteo CAMS & weather timeline, pollutant tabs, OSM corridor proxy map, OpenAQ v3 measured stations & gap audit |
 | **City Insights** | `/insights` | Personal riding analytics (H1), environmental impact & illustrative CO₂ displacement (H2), and 3-city Urban Mobility Intelligence with Turf.js 0.4 km hex-grid gap analysis (H3) |
 | **Saved Journeys** | `/saved` | Starred routes (inline rename/tags, real SVG sparkline, GPX/GeoJSON/Report exports), 25-entry auto-deduped history, saved destinations quick-fill, rider/accessibility defaults & units |
@@ -24,7 +24,7 @@ CityCyclist is a multi-objective cycling route planning and urban mobility intel
 ## Engines (Modules A–H)
 
 - **Module A (`src/lib/routing/`)** — Precomputed typed buffers, largest strongly connected component snapping, Binary Min-Heap A*, round-trip loop generator, strict 5-objective Pareto filter, Smart Detours, Web Worker client.
-- **Module B (`src/lib/engines/pollution.ts`)** — 3-layer hybrid PM2.5 (CAMS ~45 km modelled + OSM microenvironment heuristic + OpenAQ v3 IDW calibration), minute ventilation ($V_E$) inhaled dose with uncertainty bands, India NAQI helper, B5 departure-window scorer.
+- **Module B (`src/lib/engines/pollution.ts`)** — 3-layer hybrid PM2.5 (CAMS ~45 km modelled + OSM microenvironment heuristic + OpenAQ v3 IDW calibration), minute ventilation ($V_E$) inhaled dose with estimated exposure sensitivity ranges, India NAQI split helper, B5 departure-window scorer.
 - **Module C (`src/lib/engines/safety.ts`, `src/lib/persistence/hazard-utils.ts`)** — Edge suitability score (`0–100`) with dynamic dusk/night lighting penalty, C3 intersection complexity detector, C4 crowdsourced hazard validation & expiry lifecycle.
 - **Module D (`src/lib/engines/effort.ts`)** — Triangular distance-weighted elevation smoothing (over GLO-90 ~200 m grid), physics cycling power model (`P_gravity + P_rolling + P_aero + P_accel`) with separate e-bike motor assist watts, difficulty score (`1–10`).
 - **Module E (`src/lib/engines/thermal.ts`)** — Pure-TS NOAA/Spencer solar position, headwind/tailwind/crosswind projection, urban canyon shade heuristic, heat-hotspot & wet-road risk flags, weather alerts.
@@ -63,7 +63,7 @@ The app runs cleanly with **zero database or LLM env vars**:
 
 | Variable | Scope | Effect when set |
 | --- | --- | --- |
-| `OPENAQ_API_KEY` | Server-only | Enables live OpenAQ v3 ground-station Layer 3 IDW calibration (`measured` provenance). Without it, cleanly uses CAMS `modelled` baseline. |
+| `OPENAQ_API_KEY` | Server-only | **Required for live OpenAQ v3 measured stations** (`X-API-Key` header, never exposed to client). Without it, `/api/stations` returns `unconfigured` and CityCyclist uses Open-Meteo CAMS `modelled` fallback. |
 | `GEMINI_API_KEY` | Server-only | Activates Gemini 2.0 Flash grounded tool-calling in `/api/ai/assistant`. |
 | `OPENAI_API_KEY` | Server-only | Activates OpenAI `gpt-4o-mini` grounded tool-calling if `GEMINI_API_KEY` is unset. Without either key, runs local deterministic intent parser. |
 | `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` | Server/Client | Activates optional Supabase PostgreSQL/PostGIS persistence adapter (`docs/supabase-schema.sql`) instead of default `localStorage`. |

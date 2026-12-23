@@ -43,14 +43,16 @@ export async function lookupOpenAqStations(params: {
   if (!apiKey || apiKey.trim().length === 0) {
     return {
       status: 'unavailable',
+      statusCode: 'unconfigured',
       provenance: 'unknown',
       stations: [],
-      reason: 'OPENAQ_API_KEY is not configured on the server — CAMS modelled fallback active.',
+      reason:
+        'Unavailable — OPENAQ_API_KEY not configured on server (CAMS modelled fallback active).',
       meta: createSourceMeta({
         provenance: 'unknown',
         source: 'OpenAQ v3',
         timestamp: nowIso,
-        note: 'API key missing; returning explicit unavailable status instead of fabricated data.',
+        note: 'API key missing; returning explicit unconfigured status instead of fabricated data.',
       }),
     };
   }
@@ -70,12 +72,30 @@ export async function lookupOpenAqStations(params: {
       signal: AbortSignal.timeout(9_000),
     });
 
+    if (locRes.status === 401 || locRes.status === 403) {
+      return {
+        status: 'unavailable',
+        statusCode: 'auth_error',
+        provenance: 'unknown',
+        stations: [],
+        reason: `Unavailable — OpenAQ authentication failed (HTTP ${locRes.status}). Check OPENAQ_API_KEY.`,
+        meta: createSourceMeta({
+          provenance: 'unknown',
+          source: 'OpenAQ v3',
+          timestamp: nowIso,
+          note: `Upstream HTTP ${locRes.status} authentication failure.`,
+        }),
+      };
+    }
+
     if (locRes.status === 429) {
       return {
         status: 'unavailable',
+        statusCode: 'rate_limited',
         provenance: 'unknown',
         stations: [],
-        reason: 'OpenAQ v3 rate limit exceeded — retry later or rely on CAMS modelled data.',
+        reason:
+          'Unavailable — OpenAQ v3 rate limit exceeded (HTTP 429); CAMS modelled fallback active.',
         meta: createSourceMeta({
           provenance: 'unknown',
           source: 'OpenAQ v3',
@@ -88,9 +108,10 @@ export async function lookupOpenAqStations(params: {
     if (!locRes.ok) {
       return {
         status: 'unavailable',
+        statusCode: 'upstream_error',
         provenance: 'unknown',
         stations: [],
-        reason: `OpenAQ v3 returned HTTP ${locRes.status}.`,
+        reason: `Unavailable — OpenAQ v3 upstream error (HTTP ${locRes.status}).`,
         meta: createSourceMeta({
           provenance: 'unknown',
           source: 'OpenAQ v3',
@@ -162,6 +183,20 @@ export async function lookupOpenAqStations(params: {
           // Leave pm25Val null if per-station latest fetch times out.
         }
 
+        const paramsList = Array.from(
+          new Set(
+            (entry.loc.sensors ?? [])
+              .map((s) => s.parameter?.name)
+              .filter((p): p is string => Boolean(p)),
+          ),
+        );
+        const sensorType: 'reference_grade' | 'air_sensor' | 'unknown' =
+          entry.loc.isMonitor === true
+            ? 'reference_grade'
+            : entry.loc.isMonitor === false
+              ? 'air_sensor'
+              : 'unknown';
+
         return {
           id: `openaq_${entry.loc.id}`,
           name: entry.loc.name ?? `Station ${entry.loc.id}`,
@@ -172,13 +207,35 @@ export async function lookupOpenAqStations(params: {
           pm25UgM3: pm25Val,
           lastUpdated,
           isReferenceGrade: Boolean(entry.loc.isMonitor),
+          sensorType,
+          parameters: paramsList,
           provenance: 'measured' as const,
         };
       }),
     );
 
+    if (stations.length === 0) {
+      return {
+        status: 'unavailable',
+        statusCode: 'ok_empty',
+        provenance: 'unknown',
+        stations: [],
+        reason: `0 OpenAQ v3 stations found within ${radiusKm} km — CAMS modelled fallback active.`,
+        meta: createSourceMeta({
+          provenance: 'measured',
+          source: 'OpenAQ v3',
+          timestamp: nowIso,
+          freshnessSeconds: 0,
+          ttlSeconds: 900,
+          license: 'CC-BY 4.0',
+          note: 'Authenticated OpenAQ v3 query returned zero stations within search radius.',
+        }),
+      };
+    }
+
     return {
       status: 'available',
+      statusCode: 'available',
       provenance: 'measured',
       stations,
       meta: createSourceMeta({
@@ -193,9 +250,10 @@ export async function lookupOpenAqStations(params: {
   } catch (err) {
     return {
       status: 'unavailable',
+      statusCode: 'upstream_error',
       provenance: 'unknown',
       stations: [],
-      reason: `OpenAQ v3 request failed: ${err instanceof Error ? err.message : String(err)}`,
+      reason: `Unavailable — OpenAQ v3 upstream error (${err instanceof Error ? err.message : String(err)}).`,
       meta: createSourceMeta({
         provenance: 'unknown',
         source: 'OpenAQ v3',

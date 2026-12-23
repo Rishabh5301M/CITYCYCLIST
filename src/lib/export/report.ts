@@ -50,6 +50,32 @@ export interface TripReportInput {
     low: number | null;
     mid: number | null;
     high: number | null;
+    relativeHalfWidthPct?: number;
+    components?: Array<{ id: string; label: string; pct: number }>;
+    disclaimer?: string;
+  } | null;
+  factorBreakdown?: {
+    baselineCamsPm25UgM3: number | null;
+    primaryArterialAdjustmentPct: number | null;
+    residentialAdjustmentPct: number | null;
+    cyclewayAdjustmentPct: number | null;
+    parkAdjacencyAdjustmentPct: number | null;
+    overallMicroenvironmentMultiplier: number;
+    openAqCalibration: {
+      applied: boolean;
+      statusLabel: string;
+      biasRatio: number;
+      stationResidualUgM3: number | null;
+    };
+  } | null;
+  surfaceConfidence?: {
+    knownSurfacePct: number;
+    unknownSurfacePct: number;
+    unknownSurfaceDistanceM: number;
+    assumedSurfaceLabel: string;
+    assumedCrr: number;
+    level: string;
+    warning: string | null;
   } | null;
   safetyScore: number | null;
   avgShadeFraction: number | null;
@@ -153,7 +179,9 @@ export function buildTripReport(input: TripReportInput): GeneratedTripReport {
       avgVeLMin: input.avgVeLMin ?? null,
       avgPm25UgM3: input.avgPm25UgM3,
       inhaledDoseUg: input.inhaledDoseUg,
-      uncertainty: input.uncertainty ?? null,
+      estimatedExposureSensitivityRange: input.uncertainty ?? null,
+      pollutionFactorBreakdown: input.factorBreakdown ?? null,
+      surfaceConfidence: input.surfaceConfidence ?? null,
       safetyScore: input.safetyScore,
       avgShadeFraction: input.avgShadeFraction,
       confidencePct: Math.round(input.confidenceOverall * 100),
@@ -341,7 +369,7 @@ export function buildTripReport(input: TripReportInput): GeneratedTripReport {
       <div class="kpi"><div class="kpi-label">Ascent</div><div class="kpi-val">${input.totalAscentM.toFixed(0)} m</div></div>
       <div class="kpi"><div class="kpi-label">Confidence</div><div class="kpi-val">${Math.round(input.confidenceOverall * 100)}/100</div></div>
       <div class="kpi"><div class="kpi-label">Avg Est. PM2.5</div><div class="kpi-val">${escapeHtml(fmt(input.avgPm25UgM3, 1, ' µg/m³'))}</div></div>
-      <div class="kpi"><div class="kpi-label">Est. Inhaled Dose</div><div class="kpi-val">${escapeHtml(doseLabel)}</div></div>
+      <div class="kpi"><div class="kpi-label">Est. Inhaled Dose (Sensitivity Range)</div><div class="kpi-val">${escapeHtml(doseLabel)}</div></div>
       <div class="kpi"><div class="kpi-label">Safety Suitability</div><div class="kpi-val">${escapeHtml(fmt(input.safetyScore, 1, '/100'))}</div></div>
       <div class="kpi"><div class="kpi-label">Est. Shade</div><div class="kpi-val">${escapeHtml(shadePct)}</div></div>
     </div>
@@ -369,7 +397,17 @@ export function buildTripReport(input: TripReportInput): GeneratedTripReport {
       <tr><td>Mechanical Work</td><td>${escapeHtml(fmt(input.totalWorkKj, 0, ' kJ'))}</td></tr>
       <tr><td>Energy Expenditure</td><td>${escapeHtml(fmt(input.energyKcal, 0, ' kcal'))}</td></tr>
       <tr><td>Minute Ventilation (V<sub>E</sub>)</td><td>${escapeHtml(fmt(input.avgVeLMin, 1, ' L/min'))}</td></tr>
-    </table>`
+      ${
+        input.surfaceConfidence
+          ? `<tr><td>Surface-Data Confidence</td><td>${escapeHtml(input.surfaceConfidence.level)} (${input.surfaceConfidence.knownSurfacePct.toFixed(0)}% tagged · assumed ${escapeHtml(input.surfaceConfidence.assumedSurfaceLabel)}, C<sub>rr</sub> ${input.surfaceConfidence.assumedCrr})</td></tr>`
+          : ''
+      }
+    </table>
+    ${
+      input.surfaceConfidence?.warning
+        ? `<div class="note"><strong>Surface Tag Warning:</strong> ${escapeHtml(input.surfaceConfidence.warning)}</div>`
+        : ''
+    }`
         : ''
     }
 
@@ -398,6 +436,29 @@ export function buildTripReport(input: TripReportInput): GeneratedTripReport {
           : ''
       }
     </table>`
+        : ''
+    }
+
+    ${
+      input.factorBreakdown
+        ? `<h2>Pollution Factor Breakdown &amp; Sensitivity Range</h2>
+    <table>
+      <tr><th>Component</th><th>Value</th></tr>
+      <tr><td>Baseline CAMS PM2.5</td><td>${escapeHtml(fmt(input.factorBreakdown.baselineCamsPm25UgM3, 1, ' µg/m³'))}</td></tr>
+      <tr><td>Primary / Arterial Adjustment</td><td>${input.factorBreakdown.primaryArterialAdjustmentPct !== null ? `${input.factorBreakdown.primaryArterialAdjustmentPct > 0 ? '+' : ''}${input.factorBreakdown.primaryArterialAdjustmentPct}%` : '0%'}</td></tr>
+      <tr><td>Residential Road Adjustment</td><td>${input.factorBreakdown.residentialAdjustmentPct !== null ? `${input.factorBreakdown.residentialAdjustmentPct}%` : '0%'}</td></tr>
+      <tr><td>Cycleway Adjustment</td><td>${input.factorBreakdown.cyclewayAdjustmentPct !== null ? `${input.factorBreakdown.cyclewayAdjustmentPct}%` : '0%'}</td></tr>
+      <tr><td>Park-Adjacency Adjustment</td><td>${input.factorBreakdown.parkAdjacencyAdjustmentPct !== null ? `${input.factorBreakdown.parkAdjacencyAdjustmentPct}%` : '0%'}</td></tr>
+      <tr><td>OpenAQ v3 IDW Calibration</td><td>${escapeHtml(input.factorBreakdown.openAqCalibration.statusLabel)}${input.factorBreakdown.openAqCalibration.stationResidualUgM3 !== null ? ` · Residual ${input.factorBreakdown.openAqCalibration.stationResidualUgM3 > 0 ? '+' : ''}${input.factorBreakdown.openAqCalibration.stationResidualUgM3.toFixed(1)} µg/m³` : ''}</td></tr>
+      ${
+        input.uncertainty?.components?.length
+          ? `<tr><td>Estimated Exposure Sensitivity Range (±${input.uncertainty.relativeHalfWidthPct ?? '?'}%)</td><td>${escapeHtml(input.uncertainty.components.map((c) => `${c.label} ±${c.pct}%`).join(' + '))}</td></tr>`
+          : ''
+      }
+    </table>
+    <p style="font-size:11px;color:#64748b;margin-top:6px;">
+      Estimated microenvironment heuristics — not an empirically validated street-level dispersion model. Sensitivity range reflects transparent model assumptions, not a statistical confidence interval.
+    </p>`
         : ''
     }
 

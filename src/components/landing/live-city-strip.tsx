@@ -160,7 +160,9 @@ export function LiveCityStrip() {
                     <div>
                       <div className="text-[11px] text-muted-foreground">
                         CAMS PM2.5 ·{' '}
-                        {city.aqiScale === 'INDIA_NAQI' ? 'India NAQI (derived)' : 'US AQI'}
+                        {city.aqiScale === 'INDIA_NAQI'
+                          ? 'Forecast PM2.5 Proxy (not CPCB)'
+                          : 'US AQI'}
                       </div>
                       <div className="mt-0.5 font-mono font-semibold tabular-nums">
                         {cur?.pm25UgM3 !== null && cur?.pm25UgM3 !== undefined

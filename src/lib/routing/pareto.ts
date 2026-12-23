@@ -155,7 +155,7 @@ export function applyParetoFrontier(alternatives: RoutedAlternative[]): ParetoFi
   };
 
   const fastestRouteId = markWinner('Fastest', (a) => a.effortSummary.totalDurationS);
-  markWinner('Cleanest', (a) => a.pollutionSummary.inhaledDoseUg);
+  markWinner('Lowest Exposure', (a) => a.pollutionSummary.inhaledDoseUg);
   markWinner('Flattest', (a) => a.effortSummary.totalAscentM);
   markWinner('Safest', (a) => 100 - a.safetySummary.avgScore);
   markWinner('Coolest', (a) => 1 - a.thermalSummary.avgShadeFraction);

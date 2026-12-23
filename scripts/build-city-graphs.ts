@@ -18,6 +18,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { CITIES } from '../src/lib/constants';
+import { classifyEdgeAccess } from '../src/lib/routing/access';
 import {
   OPENAQ_V3_BASE_URL,
   OPEN_METEO_AIR_QUALITY_URL,
@@ -149,14 +150,16 @@ function normalizeCyclewayTag(tags: Record<string, string>): string | null {
 function isWayCyclable(tags: Record<string, string>): boolean {
   const hw = tags.highway;
   if (!hw || !CYCLABLE_HIGHWAYS.has(hw)) return false;
-  if (tags.access === 'private' || tags.access === 'no') {
-    if (tags.bicycle !== 'yes' && tags.bicycle !== 'permissive' && tags.bicycle !== 'designated') {
-      return false;
-    }
-  }
-  if (tags.bicycle === 'no') return false;
   if (hw === 'service' && tags.service === 'driveway') return false;
-  return true;
+  const cls = classifyEdgeAccess({
+    highway: hw,
+    access: tags.access ?? null,
+    bicycle: tags.bicycle ?? null,
+    cycleway: normalizeCyclewayTag(tags),
+    foot: tags.foot ?? null,
+    construction: tags.construction ?? null,
+  });
+  return cls.status !== 'excluded';
 }
 
 function classifyPoi(tags: Record<string, string>): POICategory | null {
@@ -862,6 +865,9 @@ async function buildCity(cityId: CityId): Promise<void> {
     const lit = parseLitTag(tags.lit);
     const maxspeedKph = parseMaxSpeedKph(tags.maxspeed);
     const access = tags.access ?? null;
+    const bicycle = tags.bicycle ?? null;
+    const foot = tags.foot ?? null;
+    const construction = tags.construction ?? null;
     const stairs = highway === 'steps';
     const sharedPath =
       highway === 'pedestrian' ||
@@ -938,6 +944,9 @@ async function buildCity(cityId: CityId): Promise<void> {
             maxspeedKph,
             oneway: isOneWayGeneral && !bicycleExempt,
             access,
+            bicycle,
+            foot,
+            construction,
             sharedPath,
             stairs,
             name,

@@ -420,17 +420,30 @@ export function DataPipelineLiveCheck() {
                           {state.stations.stations.length} measured station(s) within 15 km
                         </div>
                         {state.stations.stations.slice(0, 2).map((s) => (
-                          <div key={s.id} className="flex items-center justify-between text-muted-foreground">
-                            <span className="truncate pr-2">{s.name}</span>
-                            <span className="font-mono tabular-nums text-foreground">
-                              {s.pm25UgM3 !== null ? `${s.pm25UgM3} µg/m³` : 'n/a'}
-                            </span>
+                          <div key={s.id} className="space-y-0.5 text-muted-foreground">
+                            <div className="flex items-center justify-between">
+                              <span className="truncate pr-2">
+                                {s.name} ({s.distanceKm} km · {s.sensorType ?? 'unknown'})
+                              </span>
+                              <span className="font-mono tabular-nums text-foreground">
+                                {s.pm25UgM3 !== null ? `${s.pm25UgM3} µg/m³` : 'n/a'}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-muted-foreground/80">
+                              {s.lastUpdated
+                                ? `Updated ${new Date(s.lastUpdated).toLocaleTimeString()}`
+                                : 'Timestamp unknown'}
+                              {s.parameters && s.parameters.length > 0
+                                ? ` · Params: ${s.parameters.join(', ')}`
+                                : ''}
+                            </div>
                           </div>
                         ))}
                       </div>
                     ) : (
                       <p className="text-[11px] leading-relaxed text-amber-200/90">
-                        {state.stations.reason ?? 'API key not configured — fallback active.'}
+                        [{state.stations.statusCode ?? 'unavailable'}]{' '}
+                        {state.stations.reason ?? 'Unavailable — CAMS modelled fallback active.'}
                       </p>
                     )
                   ) : (

@@ -3,10 +3,13 @@ import { BIKE_PHYSICS, DEFAULT_RIDER_CONFIG } from '@/lib/constants';
 import {
   compareEffortVsPollution,
   computeDataConfidence,
+  computeForecastPm25Indicator,
   computeIndiaNaqiPm25,
   computeMicroenvironmentAdjustment,
   computeMinuteVentilation,
+  computeObservedCpcbPm25SubIndex,
   computeSegmentEffort,
+  evaluateIndiaNaqiSplit,
   evaluateRouteEffort,
   evaluateRoutePollution,
   extractPollutionHotspots,
@@ -297,7 +300,7 @@ describe('Module B — Hybrid Pollution, Dose & Departure Windows', () => {
     expect(delhi.category).toBe('Severe');
     expect(delhi.aqi).toBeGreaterThanOrEqual(401);
     expect(delhi.aqi).toBeLessThanOrEqual(500);
-    expect(delhi.note).toContain('not an official 24-hr CPCB');
+    expect(delhi.note).toContain('Proxy — not official CPCB AQI');
 
     const good = computeIndiaNaqiPm25(20, 'modelled');
     expect(good.category).toBe('Good');
@@ -306,6 +309,52 @@ describe('Module B — Hybrid Pollution, Dose & Departure Windows', () => {
     const unknown = computeIndiaNaqiPm25(null);
     expect(unknown.category).toBe('Unknown');
     expect(unknown.aqi).toBeNull();
+  });
+
+  it('strictly separates Observed 24h CPCB PM2.5 sub-index (>=16h measured) vs Forecast-derived proxy', () => {
+    // 1. Observed input with 15 valid hours -> Output A MUST be null (insufficient hours)
+    const fifteenHours = Array.from({ length: 15 }, () => 75);
+    const obs15 = computeObservedCpcbPm25SubIndex({
+      hourlyObservedPm25UgM3: fifteenHours,
+      sourceProvenance: 'measured',
+    });
+    expect(obs15.eligible).toBe(false);
+    expect(obs15.aqi).toBeNull();
+    expect(obs15.validHoursCount).toBe(15);
+    expect(obs15.reason).toContain('15/16');
+
+    // 2. Observed input with >= 16 valid hours (e.g. 16 hours at 45 ug/m3 -> Satisfactory) -> Output A computes
+    const sixteenHours = [...Array.from({ length: 16 }, () => 45), null, null];
+    const obs16 = computeObservedCpcbPm25SubIndex({
+      hourlyObservedPm25UgM3: sixteenHours,
+      sourceProvenance: 'measured',
+    });
+    expect(obs16.eligible).toBe(true);
+    expect(obs16.aqi).toBeGreaterThanOrEqual(51);
+    expect(obs16.aqi).toBeLessThanOrEqual(100);
+    expect(obs16.category).toBe('Satisfactory');
+    expect(obs16.provenance).toBe('measured');
+
+    // 3. Modelled input (even full 24 hours) -> Output A MUST be null, only Output B proxy returns
+    const full24Modelled = Array.from({ length: 24 }, () => 95);
+    const obsModelled = computeObservedCpcbPm25SubIndex({
+      hourlyObservedPm25UgM3: full24Modelled,
+      sourceProvenance: 'modelled',
+    });
+    expect(obsModelled.eligible).toBe(false);
+    expect(obsModelled.aqi).toBeNull();
+    expect(obsModelled.provenance).toBe('unknown');
+
+    const split = evaluateIndiaNaqiSplit({
+      hourlyObservedPm25UgM3: full24Modelled,
+      observedProvenance: 'modelled',
+      hourlyModelledPm25UgM3: 95,
+      modelledProvenance: 'modelled',
+    });
+    expect(split.observedCpcbPm25SubIndex.aqi).toBeNull();
+    expect(split.forecastPm25Indicator.label).toBe('Proxy — not official CPCB AQI');
+    expect(split.forecastPm25Indicator.aqi).toBeGreaterThan(200);
+    expect(computeForecastPm25Indicator(95, 'modelled').provenance).toBe('modelled');
   });
 
   it('scores and ranks departure windows with a clear recommended winner', () => {
@@ -346,5 +395,97 @@ describe('Module B — Hybrid Pollution, Dose & Departure Windows', () => {
     expect(ranked[0]?.isRecommended).toBe(true);
     expect(ranked[0]?.localLabel).toBe('07:00 UTC');
     expect(ranked[0]?.recommendationScore).toBeGreaterThan(ranked[2]?.recommendationScore ?? 0);
+  });
+
+  it('reports 0% known-surface coverage and Unknown surface confidence when 100% of segments lack surface tags', () => {
+    const summary = evaluateRouteEffort({
+      riderConfig: DEFAULT_RIDER_CONFIG,
+      elevationSamples: [
+        { distanceM: 0, rawEleM: 10 },
+        { distanceM: 500, rawEleM: 12 },
+        { distanceM: 1000, rawEleM: 15 },
+      ],
+      segmentInputs: [
+        { segmentId: 's1', distanceM: 500, gradePct: 0.4, surface: null },
+        { segmentId: 's2', distanceM: 500, gradePct: 0.6, surface: 'unknown' },
+      ],
+    });
+
+    expect(summary.totalWorkKj).toBeGreaterThan(0);
+    expect(summary.surfaceConfidence).toBeDefined();
+    expect(summary.surfaceConfidence?.knownSurfacePct).toBe(0);
+    expect(summary.surfaceConfidence?.unknownSurfacePct).toBe(100);
+    expect(summary.surfaceConfidence?.level).toBe('Unknown');
+    expect(summary.surfaceConfidence?.assumedCrr).toBeGreaterThan(0);
+    expect(summary.surfaceConfidence?.warning).toContain('lacks OSM surface tags');
+  });
+
+  it('exposes individual pollution factorBreakdown, sensitivityRange components, and OpenAQ residual when station exists', () => {
+    const withStation = evaluateRoutePollution({
+      segments: [
+        {
+          distanceM: 1000,
+          durationS: 200,
+          riderPowerWatts: 130,
+          highway: 'primary',
+          cycleway: 'track',
+          parkAdjacent: true,
+          baselinePm25UgM3: 100,
+        },
+      ],
+      stationsResult: {
+        status: 'available',
+        provenance: 'measured',
+        reason: 'Live station available',
+        stations: [
+          {
+            id: 'st_1',
+            name: 'Mandir Marg',
+            provider: 'CPCB',
+            lat: 28.63,
+            lon: 77.2,
+            distanceKm: 1.5,
+            pm25UgM3: 125,
+            lastUpdated: new Date().toISOString(),
+            isReferenceGrade: true,
+            sensorType: 'reference_grade',
+            parameters: ['pm25'],
+            provenance: 'measured',
+          },
+        ],
+        meta: {
+          provenance: 'measured',
+          source: 'OpenAQ v3',
+          timestamp: new Date().toISOString(),
+          freshnessSeconds: 600,
+        },
+      },
+    });
+
+    expect(withStation.factorBreakdown?.baselineCamsPm25UgM3).toBe(100);
+    expect(withStation.factorBreakdown?.primaryArterialAdjustmentPct).toBeGreaterThan(0);
+    expect(withStation.factorBreakdown?.cyclewayAdjustmentPct).toBeLessThan(0);
+    expect(withStation.factorBreakdown?.parkAdjacencyAdjustmentPct).toBeLessThan(0);
+    expect(withStation.factorBreakdown?.openAqCalibration.applied).toBe(true);
+    expect(withStation.factorBreakdown?.openAqCalibration.stationResidualUgM3).toBe(-25);
+    expect(withStation.uncertainty.components?.length).toBeGreaterThanOrEqual(2);
+    expect(withStation.uncertainty.disclaimer).toContain('not a statistically derived confidence interval');
+
+    const withoutStation = evaluateRoutePollution({
+      segments: [
+        {
+          distanceM: 1000,
+          durationS: 200,
+          riderPowerWatts: 130,
+          highway: 'residential',
+          baselinePm25UgM3: 40,
+        },
+      ],
+    });
+    expect(withoutStation.factorBreakdown?.openAqCalibration.applied).toBe(false);
+    expect(withoutStation.factorBreakdown?.openAqCalibration.stationResidualUgM3).toBeNull();
+    expect(withoutStation.factorBreakdown?.openAqCalibration.statusLabel).toBe(
+      'Not applied — no live station',
+    );
   });
 });

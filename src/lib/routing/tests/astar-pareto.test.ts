@@ -3,8 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_RIDER_CONFIG, ROUTE_PROFILES } from '@/lib/constants';
 import {
+  DISMOUNT_WALK_SPEED_MPS,
   applyParetoFrontier,
   buildIndexedRoutingGraph,
+  classifyEdgeAccess,
   computeRoundTripSuite,
   computeRoutingSuite,
   computeSmartDetour,
@@ -279,5 +281,236 @@ describe('Module A — Multi-Objective A*, Pareto Frontier, Loops & Detours', ()
     expect(detour.detourAlternative?.edgeIds.includes(targetEdge)).toBe(false);
     expect(typeof detour.deltaDistanceM).toBe('number');
     expect(typeof detour.deltaDurationS).toBe('number');
+  });
+
+  it('enforces hard OSM access restrictions, bicycle overrides, dismount walk speed, and closure exclusions', () => {
+    // 1. bicycle=no -> hard excluded
+    expect(
+      classifyEdgeAccess({ highway: 'residential', bicycle: 'no' }),
+    ).toMatchObject({ status: 'excluded', reason: 'bicycle_no', closureExcluded: false });
+
+    // 2. access=private + no bicycle override -> hard excluded
+    expect(
+      classifyEdgeAccess({ highway: 'service', access: 'private', bicycle: null }),
+    ).toMatchObject({ status: 'excluded', reason: 'access_restricted' });
+
+    // 3. access=private + bicycle=yes -> routable
+    expect(
+      classifyEdgeAccess({ highway: 'service', access: 'private', bicycle: 'yes' }),
+    ).toMatchObject({ status: 'routable', reason: 'allowed', isDismount: false });
+
+    // 4. bicycle=dismount -> dismount walk segment
+    expect(
+      classifyEdgeAccess({ highway: 'footway', bicycle: 'dismount' }),
+    ).toMatchObject({ status: 'dismount', reason: 'bicycle_dismount', isDismount: true });
+
+    // 5. footway without bicycle permission -> excluded; footway with bicycle=yes -> allowed
+    expect(
+      classifyEdgeAccess({ highway: 'footway', bicycle: null, cycleway: null }),
+    ).toMatchObject({ status: 'excluded', reason: 'footway_unpermitted' });
+    expect(
+      classifyEdgeAccess({ highway: 'footway', bicycle: 'yes' }),
+    ).toMatchObject({ status: 'routable', reason: 'allowed' });
+
+    // 6. highway=construction -> closureExcluded
+    expect(
+      classifyEdgeAccess({ highway: 'construction', access: 'no', bicycle: 'yes' }),
+    ).toMatchObject({ status: 'excluded', reason: 'construction_closed', closureExcluded: true });
+
+    // Graph-level Tarjan SCC + A* + dismount walk-speed (~4.5 km/h) verification on synthetic graph
+    const syntheticFixture: CityGraphFixture = {
+      meta: {
+        cityId: 'delhi',
+        cityName: 'Test City',
+        corridorLabel: 'Access Rules Test',
+        fetchedAt: new Date().toISOString(),
+        bbox: [77.2, 28.6, 77.22, 28.62],
+        overpassMirror: 'test',
+        attribution: 'OpenStreetMap',
+        nodeCount: 5,
+        edgeCount: 6,
+        poiCount: 0,
+        eleSource: 'unavailable',
+        eleNote: 'test',
+        elevatedNodeRatio: 0,
+        parkPolygonCount: 0,
+        buildingWayCount: 0,
+        connectedComponents: { count: 1, largestComponentNodes: 5, largestComponentRatio: 1 },
+        tagCompleteness: { cyclewayPct: 0, surfacePct: 0, litPct: 0, maxspeedPct: 0, heightPct: 0 },
+        provenance: {
+          provenance: 'cached',
+          source: 'test',
+          timestamp: new Date().toISOString(),
+          freshnessSeconds: 0,
+        },
+      },
+      nodes: [
+        { id: 'A', lat: 28.61, lon: 77.21, eleM: 200, degree: 2, crossing: false, trafficSignals: false },
+        { id: 'B', lat: 28.61, lon: 77.215, eleM: 200, degree: 2, crossing: false, trafficSignals: false },
+        { id: 'C', lat: 28.61, lon: 77.218, eleM: 200, degree: 2, crossing: false, trafficSignals: false },
+        // Island node reachable ONLY via access=private without bicycle override
+        { id: 'PRIV', lat: 28.6105, lon: 77.2105, eleM: 200, degree: 1, crossing: false, trafficSignals: false },
+        // Island node reachable ONLY via highway=construction
+        { id: 'CONST', lat: 28.611, lon: 77.211, eleM: 200, degree: 1, crossing: false, trafficSignals: false },
+      ],
+      edges: [
+        // Legal dismount link A <-> B
+        {
+          id: 'e_dismount_ab',
+          from: 'A',
+          to: 'B',
+          distanceM: 500,
+          highway: 'footway',
+          surface: 'paved',
+          cycleway: null,
+          lit: true,
+          maxspeedKph: null,
+          oneway: false,
+          access: null,
+          bicycle: 'dismount',
+          foot: 'yes',
+          construction: null,
+          sharedPath: true,
+          stairs: false,
+          name: 'Walk Plaza',
+          parkAdjacent: false,
+          buildingDensityProxy: 0.2,
+          bearingDeg: 90,
+        },
+        {
+          id: 'e_dismount_ba',
+          from: 'B',
+          to: 'A',
+          distanceM: 500,
+          highway: 'footway',
+          surface: 'paved',
+          cycleway: null,
+          lit: true,
+          maxspeedKph: null,
+          oneway: false,
+          access: null,
+          bicycle: 'dismount',
+          foot: 'yes',
+          construction: null,
+          sharedPath: true,
+          stairs: false,
+          name: 'Walk Plaza',
+          parkAdjacent: false,
+          buildingDensityProxy: 0.2,
+          bearingDeg: 270,
+        },
+        // access=private WITH bicycle=yes override B <-> C
+        {
+          id: 'e_perm_bc',
+          from: 'B',
+          to: 'C',
+          distanceM: 300,
+          highway: 'service',
+          surface: 'asphalt',
+          cycleway: null,
+          lit: true,
+          maxspeedKph: 20,
+          oneway: false,
+          access: 'private',
+          bicycle: 'yes',
+          sharedPath: false,
+          stairs: false,
+          name: 'Permitted Campus Lane',
+          parkAdjacent: false,
+          buildingDensityProxy: 0.2,
+          bearingDeg: 90,
+        },
+        {
+          id: 'e_perm_cb',
+          from: 'C',
+          to: 'B',
+          distanceM: 300,
+          highway: 'service',
+          surface: 'asphalt',
+          cycleway: null,
+          lit: true,
+          maxspeedKph: 20,
+          oneway: false,
+          access: 'private',
+          bicycle: 'yes',
+          sharedPath: false,
+          stairs: false,
+          name: 'Permitted Campus Lane',
+          parkAdjacent: false,
+          buildingDensityProxy: 0.2,
+          bearingDeg: 270,
+        },
+        // Excluded private road A -> PRIV
+        {
+          id: 'e_priv',
+          from: 'A',
+          to: 'PRIV',
+          distanceM: 100,
+          highway: 'service',
+          surface: 'asphalt',
+          cycleway: null,
+          lit: null,
+          maxspeedKph: null,
+          oneway: false,
+          access: 'private',
+          bicycle: null,
+          sharedPath: false,
+          stairs: false,
+          name: 'Private Gated Drive',
+          parkAdjacent: false,
+          buildingDensityProxy: 0.1,
+          bearingDeg: 45,
+        },
+        // Excluded construction road A -> CONST
+        {
+          id: 'e_const',
+          from: 'A',
+          to: 'CONST',
+          distanceM: 100,
+          highway: 'construction',
+          surface: null,
+          cycleway: null,
+          lit: null,
+          maxspeedKph: null,
+          oneway: false,
+          access: 'no',
+          bicycle: null,
+          construction: 'primary',
+          sharedPath: false,
+          stairs: false,
+          name: 'Closed Metro Works',
+          parkAdjacent: false,
+          buildingDensityProxy: 0.1,
+          bearingDeg: 45,
+        },
+      ],
+      pois: [],
+    };
+
+    const sGraph = buildIndexedRoutingGraph(syntheticFixture);
+    expect(sGraph.accessDiagnostics.excludedAccessRestricted).toBe(1);
+    expect(sGraph.accessDiagnostics.excludedConstructionClosed).toBe(1);
+    expect(sGraph.accessDiagnostics.dismountEdges).toBe(2);
+    // Excluded edges must NOT enter Tarjan SCC; PRIV/CONST must NOT be snapped to
+    expect(sGraph.edges.some((e) => e.id === 'e_priv' || e.id === 'e_const')).toBe(false);
+    const snapNearPriv = snapToNearestRoutableNode(sGraph, 28.6105, 77.2105);
+    expect(snapNearPriv.nodeId).not.toBe('PRIV');
+    expect(snapNearPriv.nodeId).not.toBe('CONST');
+
+    const sSuite = computeRoutingSuite({
+      graph: sGraph,
+      origin: { lat: 28.61, lon: 77.21, label: 'A' },
+      destination: { lat: 28.61, lon: 77.218, label: 'C' },
+      hourly: [],
+      riderConfig: DEFAULT_RIDER_CONFIG,
+      departureMs: Date.UTC(2026, 11, 23, 6, 30, 0),
+    });
+
+    const routeAlt = sSuite.alternatives[0]!;
+    expect(routeAlt.safetySummary.dismountCount).toBe(1);
+    expect(routeAlt.safetySummary.dismountDistanceM).toBe(500);
+    // Dismount segment speed must match 4.5 km/h walk speed (1.25 m/s)
+    expect(routeAlt.effortSummary.segments[0]?.speedMps).toBeCloseTo(DISMOUNT_WALK_SPEED_MPS, 2);
+    expect(routeAlt.effortSummary.segments[0]?.isDismount).toBe(true);
   });
 });

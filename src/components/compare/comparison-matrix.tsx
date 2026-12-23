@@ -131,6 +131,18 @@ export function ComparisonMatrix({
         prefer: 'min',
       },
       {
+        group: 'Effort (D)',
+        label: 'Surface-Data Confidence',
+        provenance: 'OSM',
+        value: (r) => {
+          const sc = r.effortSummary.surfaceConfidence;
+          if (!sc) return 'Unknown';
+          return `${sc.level} (${sc.knownSurfacePct.toFixed(0)}% known · Crr ${sc.assumedCrr})`;
+        },
+        raw: (r) => r.effortSummary.surfaceConfidence?.knownSurfacePct ?? 0,
+        prefer: 'max',
+      },
+      {
         group: 'Air Quality (B)',
         label: 'Est. Avg PM2.5',
         provenance: 'CAMS + L2/L3',
@@ -154,7 +166,7 @@ export function ComparisonMatrix({
       },
       {
         group: 'Air Quality (B)',
-        label: 'Inhaled Dose (low–high)',
+        label: 'Inhaled Dose (sensitivity range)',
         provenance: 'Estimated',
         value: (r) => {
           const u = r.pollutionSummary.uncertainty;
@@ -163,6 +175,27 @@ export function ComparisonMatrix({
         },
         raw: (r) => r.pollutionSummary.inhaledDoseUg,
         prefer: 'min',
+      },
+      {
+        group: 'Air Quality (B)',
+        label: 'PM2.5 Factors & OpenAQ L3',
+        provenance: 'Model/Est.',
+        value: (r) => {
+          const fb = r.pollutionSummary.factorBreakdown;
+          if (!fb) return '—';
+          const parts = [
+            `CAMS ${fb.baselineCamsPm25UgM3?.toFixed(1) ?? '—'}`,
+            fb.primaryArterialAdjustmentPct ? `Art ${fb.primaryArterialAdjustmentPct > 0 ? '+' : ''}${fb.primaryArterialAdjustmentPct}%` : null,
+            fb.residentialAdjustmentPct ? `Res ${fb.residentialAdjustmentPct}%` : null,
+            fb.cyclewayAdjustmentPct ? `Cyc ${fb.cyclewayAdjustmentPct}%` : null,
+            fb.parkAdjacencyAdjustmentPct ? `Park ${fb.parkAdjacencyAdjustmentPct}%` : null,
+            fb.openAqCalibration.applied
+              ? `L3 ×${fb.openAqCalibration.biasRatio.toFixed(2)} (res ${fb.openAqCalibration.stationResidualUgM3 !== null ? `${fb.openAqCalibration.stationResidualUgM3 > 0 ? '+' : ''}${fb.openAqCalibration.stationResidualUgM3}` : '—'})`
+              : 'L3 off',
+          ].filter(Boolean);
+          return parts.join(' · ');
+        },
+        raw: () => null,
       },
       {
         group: 'Safety & Surface (C)',
@@ -420,7 +453,10 @@ export function ComparisonMatrix({
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Inhaled PM2.5 Dose (± uncertainty)</CardTitle>
+            <CardTitle className="text-sm">Inhaled PM2.5 Dose (sensitivity range)</CardTitle>
+            <p className="text-[11px] text-muted-foreground">
+              Reflects model assumptions, not a statistical confidence interval.
+            </p>
           </CardHeader>
           <CardContent className="h-[210px]">
             {doseData.length === 0 ? (

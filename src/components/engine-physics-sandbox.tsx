@@ -275,7 +275,7 @@ export function EnginePhysicsSandbox() {
               </CardTitle>
               <CardDescription className="mt-1 text-xs">
                 Adjust grade, bike type, road context, and headwind to inspect deterministic power,
-                ventilation, dose uncertainty, and 24-hour ranking.
+                ventilation, dose sensitivity range, and 24-hour ranking.
               </CardDescription>
             </div>
             <div className="flex rounded-lg border border-border bg-elevated p-1">
@@ -518,11 +518,11 @@ export function EnginePhysicsSandbox() {
               </div>
               {activeCity.aqiScale === 'INDIA_NAQI' && pollutionSummary.indiaNaqi.aqi !== null ? (
                 <p className="mt-2.5 text-[10px] text-muted-foreground">
-                  India NAQI sub-index:{' '}
+                  Forecast-derived PM2.5 indicator:{' '}
                   <strong className="text-foreground">
                     {pollutionSummary.indiaNaqi.aqi} ({pollutionSummary.indiaNaqi.category})
                   </strong>{' '}
-                  — {pollutionSummary.indiaNaqi.note}.
+                  — {pollutionSummary.indiaNaqi.note} Observed 24 h CPCB sub-index: null (requires &gt;= 16/24 observed sensor hours).
                 </p>
               ) : null}
             </div>

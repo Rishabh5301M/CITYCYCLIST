@@ -35,7 +35,7 @@ interface AssistantDrawerProps {
 const QUICK_PROMPTS = [
   'Prioritize clean air & safety',
   "I'm a beginner, avoid busy roads and steep climbs",
-  'Why is the cleanest route longer?',
+  'Why is the lowest exposure route longer?',
   'Best time to depart today?',
   'Summarize trip report',
 ];

@@ -117,6 +117,7 @@ export interface PrecomputedEdgeCache {
   softExclusionPenalty: Float64Array;
   avoidZoneHit: Uint8Array;
   stairsFlag: Uint8Array;
+  dismountFlag: Uint8Array;
   unpavedFlag: Uint8Array;
   noCyclewayFlag: Uint8Array;
   hasPm25: boolean;
@@ -272,6 +273,7 @@ export function precomputeEdgeContext(
   const softExclusionPenalty = new Float64Array(n);
   const avoidZoneHit = new Uint8Array(n);
   const stairsFlag = new Uint8Array(n);
+  const dismountFlag = new Uint8Array(n);
   const unpavedFlag = new Uint8Array(n);
   const noCyclewayFlag = new Uint8Array(n);
 
@@ -340,6 +342,7 @@ export function precomputeEdgeContext(
         surface: raw.surface,
         highway: raw.highway,
         headwindMps: hwMps,
+        isDismount: edge.access.isDismount,
       },
       ctx.riderConfig,
     );
@@ -376,6 +379,9 @@ export function precomputeEdgeContext(
         lit: raw.lit,
         maxspeedKph: raw.maxspeedKph,
         access: raw.access,
+        bicycle: raw.bicycle,
+        foot: raw.foot,
+        construction: raw.construction,
         sharedPath: raw.sharedPath,
         stairs: raw.stairs,
         distanceM: dist,
@@ -429,12 +435,17 @@ export function precomputeEdgeContext(
     surfacePenalty[i] = surfacePenaltyFor(raw.surface, raw.stairs);
     heatExposure[i] = (1 - shade.shadeFraction) * heatStressFactor + wetBonus;
     stairsFlag[i] = raw.stairs ? 1 : 0;
+    dismountFlag[i] = edge.access.isDismount ? 1 : 0;
     unpavedFlag[i] = isUnpaved ? 1 : 0;
     noCyclewayFlag[i] = hasCycleway ? 0 : 1;
 
     // Hard/soft exclusions
-    let excl = 0;
-    let softPen = 1;
+    let excl = edge.access.status === 'excluded' ? 1 : 0;
+    let softPen = edge.access.status === 'excluded' ? 100 : 1;
+    if (constraints.avoidDismount && edge.access.isDismount) {
+      excl = 1;
+      softPen = Math.max(softPen, 6);
+    }
     if (constraints.avoidStairs && raw.stairs) {
       excl = 1;
       softPen = Math.max(softPen, 8);
@@ -494,6 +505,7 @@ export function precomputeEdgeContext(
     softExclusionPenalty,
     avoidZoneHit,
     stairsFlag,
+    dismountFlag,
     unpavedFlag,
     noCyclewayFlag,
     hasPm25,

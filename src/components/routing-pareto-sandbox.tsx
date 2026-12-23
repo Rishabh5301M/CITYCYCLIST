@@ -516,7 +516,7 @@ export function RoutingParetoSandbox() {
                   <span className="h-2 w-2 rounded-full bg-[#F97316]" /> Fastest
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#22C55E]" /> Cleanest
+                  <span className="h-2 w-2 rounded-full bg-[#22C55E]" /> Lowest Exposure
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-[#A855F7]" /> Flattest

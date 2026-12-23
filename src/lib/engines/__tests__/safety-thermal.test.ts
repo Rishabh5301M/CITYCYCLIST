@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SAFETY_CAVEAT,
   analyzeRouteIntersections,
+  classifyHeatStress,
   classifyWetRoadRisk,
   compareRouteThermal,
   computeSolarPosition,
@@ -253,6 +254,33 @@ describe('Module E — NOAA Solar Position, Wind, Shade & Thermal Comfort', () =
     expect(dryAsphalt).toBe('low');
     expect(wetAsphalt).toBe('moderate');
     expect(wetCobble).toBe('high');
+
+    // Missing / NaN precipitation must return 'unknown', NEVER 'low'
+    expect(
+      classifyWetRoadRisk({
+        precipitationMm: null,
+        precipitationProbabilityPct: null,
+        surface: 'asphalt',
+      }),
+    ).toBe('unknown');
+    expect(
+      classifyWetRoadRisk({
+        precipitationMm: Number.NaN,
+        precipitationProbabilityPct: undefined,
+        surface: 'asphalt',
+      }),
+    ).toBe('unknown');
+  });
+
+  it('classifies heat stress thresholds accurately and returns Unknown for null/undefined/NaN', () => {
+    expect(classifyHeatStress(40).level).toBe('Extreme');
+    expect(classifyHeatStress(34).level).toBe('Caution');
+    expect(classifyHeatStress(28).level).toBe('Moderate');
+    expect(classifyHeatStress(20).level).toBe('Low');
+
+    expect(classifyHeatStress(null).level).toBe('Unknown');
+    expect(classifyHeatStress(undefined).level).toBe('Unknown');
+    expect(classifyHeatStress(Number.NaN).level).toBe('Unknown');
   });
 
   it('flags unshaded arterial heat hotspots while sparing shaded park cycleways', () => {

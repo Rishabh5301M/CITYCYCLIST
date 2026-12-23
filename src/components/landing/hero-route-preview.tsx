@@ -62,7 +62,7 @@ const CORRIDOR_ORDER: CityId[] = ['san-francisco', 'delhi', 'bengaluru'];
 
 const PROFILE_CARD_SLOTS = [
   { key: 'fastest', label: 'Fastest', color: '#F97316', badge: 'Fastest' },
-  { key: 'cleanest', label: 'Cleanest', color: '#22C55E', badge: 'Cleanest' },
+  { key: 'cleanest', label: 'Lowest Exposure', color: '#22C55E', badge: 'Lowest Exposure' },
   { key: 'flattest', label: 'Flattest', color: '#A855F7', badge: 'Flattest' },
   { key: 'safest', label: 'Safest', color: '#3B82F6', badge: 'Safest' },
 ] as const;

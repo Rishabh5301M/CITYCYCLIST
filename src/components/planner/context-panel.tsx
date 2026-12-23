@@ -252,7 +252,11 @@ export function ContextPanel({
                 ? `${Math.round(envCurrent.relativeHumidityPct)}%`
                 : '—'}{' '}
               <span className="font-normal text-muted-foreground">
-                · {envCurrent?.precipitationProbabilityPct ?? 0}%
+                ·{' '}
+                {envCurrent?.precipitationProbabilityPct !== null &&
+                envCurrent?.precipitationProbabilityPct !== undefined
+                  ? `${envCurrent.precipitationProbabilityPct}%`
+                  : '—'}
               </span>
             </div>
           </div>
@@ -311,7 +315,7 @@ export function ContextPanel({
               <strong className="font-mono text-foreground">
                 {nearestStation.pm25UgM3 !== null ? `${nearestStation.pm25UgM3} µg/m³` : 'n/a'}
               </strong>{' '}
-              · {stations?.stations.length ?? 0} active
+              · {stations?.stations.length ?? 0} active ({nearestStation.sensorType ?? 'unknown'})
             </p>
           ) : (
             <p className="mt-1 text-muted-foreground">
@@ -329,12 +333,12 @@ export function ContextPanel({
           <p className="mt-1 font-mono text-muted-foreground tabular-nums">
             PM2.5: {envCurrent?.pm25UgM3 !== null && envCurrent?.pm25UgM3 !== undefined ? `${envCurrent.pm25UgM3.toFixed(1)} µg/m³` : '—'} ·{' '}
             {indiaNaqi && indiaNaqi.aqi !== null
-              ? `NAQI ${indiaNaqi.aqi} (${indiaNaqi.category})`
+              ? `Proxy ${indiaNaqi.aqi} (${indiaNaqi.category})`
               : `US AQI ${envCurrent?.usAqi ?? '—'}`}
           </p>
           {isIndia ? (
             <p className="mt-0.5 text-[10px] text-muted-foreground">
-              Derived from hourly modelled PM2.5, not official 24-hr CPCB.
+              Forecast-derived PM2.5 indicator (Proxy — not official CPCB AQI; Observed 24 h CPCB sub-index: null).
             </p>
           ) : null}
         </div>
@@ -352,9 +356,30 @@ export function ContextPanel({
                 : 'Unknown'}
               {selectedAlt.pollutionSummary.uncertainty.low !== null &&
               selectedAlt.pollutionSummary.uncertainty.high !== null
-                ? ` (${selectedAlt.pollutionSummary.uncertainty.low.toFixed(1)}–${selectedAlt.pollutionSummary.uncertainty.high.toFixed(1)} µg)`
+                ? ` (${selectedAlt.pollutionSummary.uncertainty.low.toFixed(1)}–${selectedAlt.pollutionSummary.uncertainty.high.toFixed(1)} µg sensitivity range)`
                 : ''}
             </p>
+            {selectedAlt.pollutionSummary.factorBreakdown ? (
+              <div className="mt-1.5 space-y-0.5 border-t border-border/60 pt-1.5 text-[10px] text-muted-foreground">
+                <div>
+                  CAMS {selectedAlt.pollutionSummary.factorBreakdown.baselineCamsPm25UgM3?.toFixed(1) ?? '—'} µg/m³ ·
+                  Micro ×{selectedAlt.pollutionSummary.factorBreakdown.overallMicroenvironmentMultiplier.toFixed(2)} ·
+                  OpenAQ: {selectedAlt.pollutionSummary.factorBreakdown.openAqCalibration.statusLabel}
+                  {selectedAlt.pollutionSummary.factorBreakdown.openAqCalibration.stationResidualUgM3 !== null
+                    ? ` (residual ${selectedAlt.pollutionSummary.factorBreakdown.openAqCalibration.stationResidualUgM3 > 0 ? '+' : ''}${selectedAlt.pollutionSummary.factorBreakdown.openAqCalibration.stationResidualUgM3.toFixed(1)} µg/m³)`
+                    : ''}
+                </div>
+                <div>
+                  Sensitivity range (±{selectedAlt.pollutionSummary.uncertainty.relativeHalfWidthPct}%):{' '}
+                  {selectedAlt.pollutionSummary.uncertainty.components
+                    ?.map((c) => `${c.label} ±${c.pct}%`)
+                    .join(' + ') ?? selectedAlt.pollutionSummary.uncertainty.drivers.join(', ')}
+                </div>
+                <div className="italic">
+                  Estimated microenvironment heuristic &amp; assumption range — not a validated street dispersion model or statistical CI.
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -390,6 +415,15 @@ export function ContextPanel({
                 <span>
                   {selectedAlt.safetySummary.complexJunctionCount} complex junction(s) detected (
                   {selectedAlt.safetySummary.highSeverityJunctionCount} high severity).
+                </span>
+              </div>
+            ) : null}
+            {selectedAlt && selectedAlt.effortSummary.surfaceConfidence?.warning ? (
+              <div className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 p-2 text-[11px] text-amber-200">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  <strong>Surface Confidence ({selectedAlt.effortSummary.surfaceConfidence.level}):</strong>{' '}
+                  {selectedAlt.effortSummary.surfaceConfidence.warning}
                 </span>
               </div>
             ) : null}

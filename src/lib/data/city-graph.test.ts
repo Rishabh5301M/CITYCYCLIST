@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   cityGraphFixtureSchema,
   cityIdSchema,
@@ -40,9 +40,65 @@ describe('CityCyclist Data Pipeline & API Validation', () => {
     });
 
     expect(result.status).toBe('unavailable');
+    expect(result.statusCode).toBe('unconfigured');
     expect(result.provenance).toBe('unknown');
     expect(result.stations).toEqual([]);
     expect(result.reason).toContain('OPENAQ_API_KEY');
+  });
+
+  it('distinguishes auth_error (401/403), rate_limited (429), ok_empty, and upstream_error from OpenAQ v3', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      fetchMock.mockResolvedValueOnce(new Response('Unauthorized', { status: 401 }));
+      const authErr = await lookupOpenAqStations({
+        lat: 28.6139,
+        lon: 77.209,
+        radiusKm: 15,
+        apiKeyOverride: 'dummy-test-key',
+      });
+      expect(authErr.status).toBe('unavailable');
+      expect(authErr.statusCode).toBe('auth_error');
+
+      // Verify X-API-Key header was sent strictly in headers, not query params
+      const calledUrl = String(fetchMock.mock.calls[0]?.[0] ?? '');
+      const calledHeaders = (fetchMock.mock.calls[0]?.[1] as { headers?: Record<string, string> })
+        ?.headers;
+      expect(calledUrl).not.toContain('dummy-test-key');
+      expect(calledHeaders?.['X-API-Key']).toBe('dummy-test-key');
+
+      fetchMock.mockResolvedValueOnce(new Response('Too Many Requests', { status: 429 }));
+      const rateErr = await lookupOpenAqStations({
+        lat: 28.6139,
+        lon: 77.209,
+        radiusKm: 15,
+        apiKeyOverride: 'dummy-test-key',
+      });
+      expect(rateErr.statusCode).toBe('rate_limited');
+
+      fetchMock.mockResolvedValueOnce(
+        new Response(JSON.stringify({ results: [] }), { status: 200 }),
+      );
+      const okEmpty = await lookupOpenAqStations({
+        lat: 28.6139,
+        lon: 77.209,
+        radiusKm: 15,
+        apiKeyOverride: 'dummy-test-key',
+      });
+      expect(okEmpty.status).toBe('unavailable');
+      expect(okEmpty.statusCode).toBe('ok_empty');
+
+      fetchMock.mockResolvedValueOnce(new Response('Bad Gateway', { status: 502 }));
+      const upErr = await lookupOpenAqStations({
+        lat: 28.6139,
+        lon: 77.209,
+        radiusKm: 15,
+        apiKeyOverride: 'dummy-test-key',
+      });
+      expect(upErr.statusCode).toBe('upstream_error');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('validates schema and non-zero connectivity for any generated city fixtures', () => {

@@ -206,8 +206,8 @@ export function runDeterministicAssistant(req: AssistantRequest): AssistantRespo
     );
     const dosePart =
       selected.inhaledDoseUg !== null
-        ? `${selected.inhaledDoseUg.toFixed(1)} µg est. inhaled PM2.5`
-        : 'PM2.5 unavailable';
+        ? `${selected.inhaledDoseUg.toFixed(1)} µg est. inhaled PM2.5 (forecast-derived proxy — not official 24 h CPCB AQI)`
+        : 'PM2.5 unavailable (Unknown)';
     const deltaPart =
       fastest && fastest.id !== selected.id
         ? ` Compared to Fastest (${fastest.durationMin.toFixed(1)} min), this option adds ${(selected.durationMin - fastest.durationMin).toFixed(1)} min and ${(selected.distanceKm - fastest.distanceKm).toFixed(2)} km.`
@@ -397,7 +397,7 @@ export function runDeterministicAssistant(req: AssistantRequest): AssistantRespo
     mode: 'deterministic',
     modeLabel: 'Local deterministic mode (no LLM key configured)',
     reply:
-      'Try asking things like: **"Prioritize clean air & safety"**, **"I am a beginner, avoid steep climbs and busy roads"**, **"Why is the cleanest route longer?"**, **"Best time to depart today?"**, or **"Summarize trip report"**.',
+      'Try asking things like: **"Prioritize clean air & safety"**, **"I am a beginner, avoid steep climbs and busy roads"**, **"Why is the lowest exposure route longer?"**, **"Best time to depart today?"**, or **"Summarize trip report"**.',
     actions: [],
     groundedFactsUsed: [],
     disclaimer: GROUNDING_DISCLAIMER,

@@ -944,6 +944,11 @@ export function PlannerSidebar({
                           </div>
                           <div>
                             Complex junctions: <strong className="text-foreground">{alt.safetySummary.complexJunctionCount}</strong>
+                            {(alt.safetySummary.dismountCount ?? 0) > 0 ? (
+                              <>
+                                {' '}· Dismount: <strong className="text-amber-300">{alt.safetySummary.dismountCount} ({Math.round(alt.safetySummary.dismountDistanceM ?? 0)} m)</strong>
+                              </>
+                            ) : null}
                           </div>
                         </div>
                         <ul className="space-y-0.5 text-[10px] text-muted-foreground">

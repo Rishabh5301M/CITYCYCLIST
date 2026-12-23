@@ -133,6 +133,7 @@ export function evaluateCandidateRoute(params: {
     surface: edge.raw.surface,
     highway: edge.raw.highway,
     headwindMps: cache.headwindMps[edge.index] ?? 0,
+    isDismount: edge.access.isDismount,
   }));
 
   const effortSummary = evaluateRouteEffort({
@@ -179,6 +180,9 @@ export function evaluateCandidateRoute(params: {
       lit: edge.raw.lit,
       maxspeedKph: edge.raw.maxspeedKph,
       access: edge.raw.access,
+      bicycle: edge.raw.bicycle,
+      foot: edge.raw.foot,
+      construction: edge.raw.construction,
       sharedPath: edge.raw.sharedPath,
       stairs: edge.raw.stairs,
       distanceM: Math.max(1, edge.raw.distanceM),
@@ -276,7 +280,7 @@ export function evaluateCandidateRoute(params: {
     const flags: SegmentFlag[] = [];
     if (effSeg.gradePct > 5) flags.push('steep_climb');
     if (effSeg.gradePct < -5) flags.push('steep_descent');
-    if (edge.raw.stairs) flags.push('dismount_required');
+    if (edge.raw.stairs || edge.access.isDismount) flags.push('dismount_required');
     if (pollSeg.estimatedPm25UgM3 !== null && pollSeg.estimatedPm25UgM3 > 90) flags.push('high_pm25');
     if (edge.raw.parkAdjacent) flags.push('shaded_corridor');
     if (thermSeg.isHeatHotspot) flags.push('heat_exposure');
@@ -680,6 +684,14 @@ function populateExplainability(
       );
     }
 
+    if ((alt.safetySummary.dismountCount ?? 0) > 0) {
+      bullets.push(
+        `${alt.safetySummary.dismountCount} dismount segment(s) (${Math.round(
+          alt.safetySummary.dismountDistanceM ?? 0,
+        )} m at ~4.5 km/h walk speed)`,
+      );
+    }
+
     if (alt.effortSummary.totalAscentM > 0) {
       bullets.push(
         `${alt.effortSummary.totalAscentM.toFixed(0)} m climb (${alt.effortSummary.climbDifficultyLabel}, difficulty ${alt.effortSummary.difficultyScore}/10)`,
@@ -811,6 +823,13 @@ export function computeRoutingSuite(params: ComputeRoutingSuiteParams): RoutingS
   const { paretoFrontierIds, dominatedIds, fastestRouteId } = applyParetoFrontier(alternatives);
   const sharedEdgeIds = populateExplainability(alternatives, fastestRouteId);
 
+  const maxDismount = Math.max(0, ...alternatives.map((a) => a.safetySummary.dismountCount ?? 0));
+  if (maxDismount > 0) {
+    notices.push(
+      `Includes ${maxDismount} bicycle=dismount segment(s) modeled at ~4.5 km/h walking speed.`,
+    );
+  }
+
   const constraintWarning =
     alternatives.find((a) => a.constraintRelaxedWarning)?.constraintRelaxedWarning ?? null;
   if (constraintWarning) notices.push(constraintWarning);
@@ -837,6 +856,7 @@ export function computeRoutingSuite(params: ComputeRoutingSuiteParams): RoutingS
     constraintRelaxedWarning: constraintWarning,
     precomputeTimeMs,
     computeTimeMs,
+    accessDiagnostics: graph.accessDiagnostics,
     notices,
   };
 }

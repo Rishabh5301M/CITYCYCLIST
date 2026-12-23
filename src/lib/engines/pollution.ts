@@ -17,16 +17,21 @@ import type {
   DepartureWindowOption,
   DomainConfidenceScore,
   EnvHourlyPoint,
+  ForecastPm25IndicatorResult,
   IndiaNaqiCategory,
   IndiaNaqiResult,
+  IndiaNaqiSplitResult,
   MicroenvironmentAdjustment,
   MicroenvironmentFactor,
+  ObservedCpcbSubIndexResult,
+  PollutionFactorBreakdown,
   PollutionHotspot,
   PollutionSegmentInput,
   PollutionTimelinePoint,
   PollutionUncertaintyBand,
   RoutePollutionSummary,
   SegmentPollutionMetrics,
+  SensitivityRangeComponent,
   StationCalibrationResult,
   StationLookupResult,
 } from '@/types/citycyclist';
@@ -62,46 +67,149 @@ const CPCB_PM25_BREAKPOINTS: Array<{
 ];
 
 /**
- * Standard CPCB 24-hr PM2.5 sub-index formula (0–500 capped).
- * Explicitly labelled as derived from hourly modelled PM2.5, not an official CPCB reading.
+ * Evaluates raw CPCB PM2.5 breakpoint bands (0–500 capped).
  */
-export function computeIndiaNaqiPm25(
-  pm25UgM3: number | null,
-  provenance: DataProvenance = 'modelled',
-): IndiaNaqiResult {
-  const disclaimer =
-    'derived from hourly modelled PM2.5, not an official 24-hr CPCB station reading';
-
-  if (pm25UgM3 === null || !Number.isFinite(pm25UgM3) || pm25UgM3 < 0) {
-    return { aqi: null, category: 'Unknown', note: disclaimer, provenance: 'unknown' };
-  }
-
+function applyCpcbPm25Breakpoints(pm25UgM3: number): {
+  aqi: number;
+  category: IndiaNaqiCategory;
+} {
   if (pm25UgM3 >= 250) {
     const bp = CPCB_PM25_BREAKPOINTS[CPCB_PM25_BREAKPOINTS.length - 1]!;
     const raw =
       ((bp.iHigh - bp.iLow) / (bp.cHigh - bp.cLow)) * (Math.min(pm25UgM3, 500) - bp.cLow) +
       bp.iLow;
-    return {
-      aqi: Math.min(500, Math.round(raw)),
-      category: 'Severe',
-      note: disclaimer,
-      provenance,
-    };
+    return { aqi: Math.min(500, Math.round(raw)), category: 'Severe' };
   }
-
   for (const bp of CPCB_PM25_BREAKPOINTS) {
     if (pm25UgM3 >= bp.cLow && pm25UgM3 <= bp.cHigh) {
       const aqi = ((bp.iHigh - bp.iLow) / (bp.cHigh - bp.cLow)) * (pm25UgM3 - bp.cLow) + bp.iLow;
-      return {
-        aqi: Math.round(aqi),
-        category: bp.category,
-        note: disclaimer,
-        provenance,
-      };
+      return { aqi: Math.round(aqi), category: bp.category };
     }
   }
+  return { aqi: 500, category: 'Severe' };
+}
 
-  return { aqi: 500, category: 'Severe', note: disclaimer, provenance };
+/**
+ * Output A — Official Observed CPCB 24-hr PM2.5 sub-index.
+ * Strictly requires measured/observed hourly inputs over 24 h with >= 16 valid hours.
+ * Never accepts modelled/forecast CAMS values.
+ */
+export function computeObservedCpcbPm25SubIndex(params: {
+  hourlyObservedPm25UgM3?: Array<number | null> | null;
+  sourceProvenance?: DataProvenance;
+}): ObservedCpcbSubIndexResult {
+  const REQUIRED_HOURS = 16;
+  const WINDOW_HOURS = 24;
+  const prov = params.sourceProvenance ?? 'measured';
+
+  if (prov !== 'measured') {
+    return {
+      aqi: null,
+      category: 'Unknown',
+      eligible: false,
+      validHoursCount: 0,
+      requiredHoursCount: REQUIRED_HOURS,
+      windowHours: WINDOW_HOURS,
+      reason: `Modelled/${prov} input is not eligible for official Observed CPCB PM2.5 sub-index (requires 24 h measured sensor data with >= 16 valid hours).`,
+      provenance: 'unknown',
+    };
+  }
+
+  const windowSlice = (params.hourlyObservedPm25UgM3 ?? []).slice(-WINDOW_HOURS);
+  const validValues = windowSlice.filter(
+    (v): v is number => v !== null && v !== undefined && Number.isFinite(v) && v >= 0,
+  );
+
+  if (validValues.length < REQUIRED_HOURS) {
+    return {
+      aqi: null,
+      category: 'Unknown',
+      eligible: false,
+      validHoursCount: validValues.length,
+      requiredHoursCount: REQUIRED_HOURS,
+      windowHours: WINDOW_HOURS,
+      reason: `Requires 24 h observed data with >= 16 valid hourly readings (currently ${validValues.length}/16 observed hours).`,
+      provenance: 'unknown',
+    };
+  }
+
+  const mean24h = validValues.reduce((acc, v) => acc + v, 0) / validValues.length;
+  const { aqi, category } = applyCpcbPm25Breakpoints(mean24h);
+  return {
+    aqi,
+    category,
+    eligible: true,
+    validHoursCount: validValues.length,
+    requiredHoursCount: REQUIRED_HOURS,
+    windowHours: WINDOW_HOURS,
+    reason: `Computed from 24 h measured mean (${mean24h.toFixed(1)} µg/m³ across ${validValues.length}/24 valid observed hours).`,
+    provenance: 'measured',
+  };
+}
+
+/**
+ * Output B — Forecast-derived PM2.5 indicator (Proxy — not official CPCB AQI).
+ */
+export function computeForecastPm25Indicator(
+  pm25UgM3: number | null,
+  provenance: DataProvenance = 'modelled',
+): ForecastPm25IndicatorResult {
+  const note =
+    'Proxy — not official CPCB AQI (derived from hourly modelled PM2.5 using CPCB 24-hr breakpoint bands).';
+
+  if (pm25UgM3 === null || !Number.isFinite(pm25UgM3) || pm25UgM3 < 0) {
+    return {
+      aqi: null,
+      category: 'Unknown',
+      label: 'Proxy — not official CPCB AQI',
+      provenance: 'unknown',
+      note,
+    };
+  }
+
+  const { aqi, category } = applyCpcbPm25Breakpoints(pm25UgM3);
+  return {
+    aqi,
+    category,
+    label: 'Proxy — not official CPCB AQI',
+    provenance: provenance === 'measured' ? 'estimated' : provenance,
+    note,
+  };
+}
+
+export function evaluateIndiaNaqiSplit(params: {
+  hourlyObservedPm25UgM3?: Array<number | null> | null;
+  observedProvenance?: DataProvenance;
+  hourlyModelledPm25UgM3: number | null;
+  modelledProvenance?: DataProvenance;
+}): IndiaNaqiSplitResult {
+  return {
+    observedCpcbPm25SubIndex: computeObservedCpcbPm25SubIndex({
+      hourlyObservedPm25UgM3: params.hourlyObservedPm25UgM3,
+      sourceProvenance: params.observedProvenance ?? 'measured',
+    }),
+    forecastPm25Indicator: computeForecastPm25Indicator(
+      params.hourlyModelledPm25UgM3,
+      params.modelledProvenance ?? 'modelled',
+    ),
+  };
+}
+
+/**
+ * Backwards-compatible Forecast-derived PM2.5 indicator wrapper.
+ * Explicitly tagged as Proxy — not official CPCB AQI.
+ */
+export function computeIndiaNaqiPm25(
+  pm25UgM3: number | null,
+  provenance: DataProvenance = 'modelled',
+): IndiaNaqiResult {
+  const indicator = computeForecastPm25Indicator(pm25UgM3, provenance);
+  return {
+    aqi: indicator.aqi,
+    category: indicator.category,
+    note: indicator.note,
+    provenance: indicator.provenance,
+  };
 }
 
 function classifyUsAqi(aqi: number | null): AqiCategory {
@@ -409,6 +517,13 @@ export function evaluateRoutePollution(params: {
   let veWeightedSum = 0;
   let peakVe = 0;
 
+  let primaryArterialWeighted = 0;
+  let residentialWeighted = 0;
+  let cyclewayWeighted = 0;
+  let parkWeighted = 0;
+  let otherContextWeighted = 0;
+  let microMultiplierWeighted = 0;
+
   const evaluatedSegments: SegmentPollutionMetrics[] = params.segments.map((seg, idx) => {
     const { vo2LMin, veLMin, veM3Min } = computeMinuteVentilation(seg.riderPowerWatts);
     const micro = computeMicroenvironmentAdjustment({
@@ -421,10 +536,31 @@ export function evaluateRoutePollution(params: {
       precipitationMm: seg.precipitationMm,
     });
 
-    totalDistanceM += Math.max(0, seg.distanceM);
+    const segDist = Math.max(0, seg.distanceM);
+    totalDistanceM += segDist;
     totalDurationS += Math.max(0, seg.durationS);
     veWeightedSum += veLMin * Math.max(0, seg.durationS);
     if (veLMin > peakVe) peakVe = veLMin;
+
+    microMultiplierWeighted += micro.multiplier * segDist;
+    const hwLower = seg.highway.toLowerCase();
+    for (const f of micro.factors) {
+      if (f.factor === 'road_class') {
+        if (hwLower === 'cycleway') {
+          cyclewayWeighted += f.effect * segDist;
+        } else if (f.effect > 0) {
+          primaryArterialWeighted += f.effect * segDist;
+        } else {
+          residentialWeighted += f.effect * segDist;
+        }
+      } else if (f.factor === 'cycleway_buffer') {
+        cyclewayWeighted += f.effect * segDist;
+      } else if (f.factor === 'park_adjacent') {
+        parkWeighted += f.effect * segDist;
+      } else {
+        otherContextWeighted += f.effect * segDist;
+      }
+    }
 
     const hasBaseline =
       seg.baselinePm25UgM3 !== null &&
@@ -490,19 +626,40 @@ export function evaluateRoutePollution(params: {
       ? round(inhaledDoseUg / (totalDistanceM / 1000), 2)
       : null;
 
-  // Uncertainty band widens when OpenAQ calibration is absent, CAMS is cached, or heuristic applied
+  // Estimated exposure sensitivity range widens when OpenAQ calibration is absent, CAMS is cached, or heuristic applied
   const drivers: string[] = [];
-  let halfWidthPct = 18; // Baseline biomechanical VE + dispersion uncertainty
+  const components: SensitivityRangeComponent[] = [];
+  let halfWidthPct = 18; // Baseline biomechanical VE + dispersion assumption
   drivers.push('Minute ventilation & biomechanical model (±18%)');
+  components.push({
+    id: 'biomechanical_ve',
+    label: 'Minute ventilation & biomechanical model',
+    pct: 18,
+  });
   if (!calibration.calibrationApplied) {
     halfWidthPct += 16;
     drivers.push('No local OpenAQ ground-station bias calibration (+16%)');
+    components.push({
+      id: 'missing_openaq_calibration',
+      label: 'Missing OpenAQ station calibration',
+      pct: 16,
+    });
   }
   if (baseProv === 'cached') {
     halfWidthPct += 12;
     drivers.push('Cached atmospheric snapshot used instead of live fetch (+12%)');
+    components.push({
+      id: 'cached_baseline',
+      label: 'Cached atmospheric baseline snapshot',
+      pct: 12,
+    });
   }
   drivers.push('Layer 2 OSM microenvironment heuristic (+10%)');
+  components.push({
+    id: 'osm_heuristic',
+    label: 'OSM microenvironment road-context heuristic',
+    pct: 10,
+  });
   halfWidthPct += 10;
 
   const uncertainty: PollutionUncertaintyBand = {
@@ -511,6 +668,43 @@ export function evaluateRoutePollution(params: {
     high: inhaledDoseUg !== null ? round(inhaledDoseUg * (1 + halfWidthPct / 100), 2) : null,
     relativeHalfWidthPct: halfWidthPct,
     drivers,
+    components,
+    disclaimer:
+      'Estimated exposure sensitivity range reflects transparent model assumptions (not a statistically derived confidence interval).',
+  };
+
+  const toPct = (weighted: number): number | null =>
+    totalDistanceM > 0 ? round((weighted / totalDistanceM) * 100, 1) : null;
+
+  const stationResidualUgM3 =
+    calibration.calibrationApplied &&
+    calibration.idwPm25UgM3 !== null &&
+    routeBaselineMean !== null
+      ? round(routeBaselineMean - calibration.idwPm25UgM3, 2)
+      : null;
+
+  const factorBreakdown: PollutionFactorBreakdown = {
+    baselineCamsPm25UgM3: routeBaselineMean !== null ? round(routeBaselineMean, 2) : null,
+    primaryArterialAdjustmentPct: toPct(primaryArterialWeighted),
+    residentialAdjustmentPct: toPct(residentialWeighted),
+    cyclewayAdjustmentPct: toPct(cyclewayWeighted),
+    parkAdjacencyAdjustmentPct: toPct(parkWeighted),
+    otherContextAdjustmentPct: toPct(otherContextWeighted),
+    overallMicroenvironmentMultiplier:
+      totalDistanceM > 0 ? round(microMultiplierWeighted / totalDistanceM, 3) : 1,
+    openAqCalibration: {
+      applied: calibration.calibrationApplied,
+      statusLabel: calibration.calibrationApplied
+        ? `Applied (${calibration.stationsUsed} station${calibration.stationsUsed === 1 ? '' : 's'})`
+        : 'Not applied — no live station',
+      biasRatio: calibration.biasRatio,
+      offsetPct: round((calibration.biasRatio - 1) * 100, 1),
+      stationResidualUgM3,
+      measuredStationPm25UgM3: calibration.idwPm25UgM3,
+      nearestStationKm: calibration.nearestStationKm,
+    },
+    methodologyNote:
+      'Estimated microenvironment heuristics derived from OSM road/park context and CAMS baseline — not an empirically validated street-level dispersion model.',
   };
 
   const overallProv: DataProvenance = !doseValid
@@ -528,8 +722,15 @@ export function evaluateRoutePollution(params: {
     avgVeLMin: totalDurationS > 0 ? round(veWeightedSum / totalDurationS, 2) : null,
     peakVeLMin: peakVe > 0 ? round(peakVe, 2) : null,
     uncertainty,
+    factorBreakdown,
     calibration,
     indiaNaqi: computeIndiaNaqiPm25(avgPm25UgM3, baseProv === 'cached' ? 'cached' : 'modelled'),
+    cpcbSplit: evaluateIndiaNaqiSplit({
+      hourlyObservedPm25UgM3: null,
+      observedProvenance: 'unknown',
+      hourlyModelledPm25UgM3: avgPm25UgM3,
+      modelledProvenance: baseProv === 'cached' ? 'cached' : 'modelled',
+    }),
     segments: evaluatedSegments,
     provenance: overallProv,
     meta: createSourceMeta({

@@ -149,10 +149,12 @@ export function matchHourlyForecastAtEta(
 /*  E3 — Heat Stress Classification                                           */
 /* -------------------------------------------------------------------------- */
 
-export function classifyHeatStress(apparentTempC: number | null): HeatStressClassification {
-  if (apparentTempC === null || !Number.isFinite(apparentTempC)) {
+export function classifyHeatStress(
+  apparentTempC: number | null | undefined,
+): HeatStressClassification {
+  if (apparentTempC === null || apparentTempC === undefined || !Number.isFinite(apparentTempC)) {
     return {
-      level: 'Low',
+      level: 'Unknown',
       guidance: 'Apparent temperature unavailable — monitor conditions directly.',
     };
   }
@@ -344,18 +346,25 @@ const SLIPPERY_SURFACES = new Set([
 ]);
 
 export function classifyWetRoadRisk(params: {
-  precipitationMm: number | null;
-  precipitationProbabilityPct: number | null;
+  precipitationMm: number | null | undefined;
+  precipitationProbabilityPct: number | null | undefined;
   surface?: string | null;
 }): WetRoadRiskLevel {
-  const mm = params.precipitationMm ?? 0;
-  const prob = params.precipitationProbabilityPct ?? 0;
-  const isWet = mm > 0.1 || prob >= 50;
+  const mm = params.precipitationMm;
+  const prob = params.precipitationProbabilityPct;
+  const hasMm = mm !== null && mm !== undefined && Number.isFinite(mm);
+  const hasProb = prob !== null && prob !== undefined && Number.isFinite(prob);
+
+  if (!hasMm && !hasProb) {
+    return 'unknown';
+  }
+
+  const isWet = (hasMm && mm > 0.1) || (hasProb && prob >= 50);
   if (!isWet) return 'low';
 
   const surf = (params.surface ?? '').toLowerCase();
   const isSlippery = !surf || surf === 'unknown' || SLIPPERY_SURFACES.has(surf);
-  if (mm >= 1.5 || (isWet && isSlippery)) return 'high';
+  if ((hasMm && mm >= 1.5) || (isWet && isSlippery)) return 'high';
   return 'moderate';
 }
 
@@ -398,18 +407,20 @@ export function generateWeatherAlerts(params: {
     });
   }
 
-  const mm = params.precipitationMm ?? 0;
-  const prob = params.precipitationProbabilityPct ?? 0;
-  if (mm > 0.1 || prob >= 50) {
+  const mm = params.precipitationMm;
+  const prob = params.precipitationProbabilityPct;
+  const hasMm = mm !== null && mm !== undefined && Number.isFinite(mm);
+  const hasProb = prob !== null && prob !== undefined && Number.isFinite(prob);
+  if ((hasMm && mm > 0.1) || (hasProb && prob >= 50)) {
     alerts.push({
       id: 'alert_wet',
       type: 'wet_road',
-      severity: mm >= 2 || prob >= 75 ? 'warning' : 'info',
+      severity: (hasMm && mm >= 2) || (hasProb && prob >= 75) ? 'warning' : 'info',
       title: 'Wet Road & Braking Risk',
       detail:
-        mm > 0.1
+        hasMm && mm > 0.1
           ? `Active rain (${mm.toFixed(1)} mm/h) — lengthen braking distance on paint/cobbles.`
-          : `Rain probability ${Math.round(prob)}% — expect damp or slippery patches.`,
+          : `Rain probability ${Math.round(hasProb ? prob : 0)}% — expect damp or slippery patches.`,
       provenance: prov,
     });
   }
@@ -571,7 +582,7 @@ export function evaluateRouteThermal(params: {
       headwindW += wind.headwindMps * dist;
       windDist += dist;
     }
-    if (wetRoadRisk !== 'low') wetDist += dist;
+    if (wetRoadRisk === 'moderate' || wetRoadRisk === 'high') wetDist += dist;
     if (isHotspot) heatHotspotCount += 1;
     if (effectiveUvIndex !== null && effectiveUvIndex > peakUv) peakUv = effectiveUvIndex;
 

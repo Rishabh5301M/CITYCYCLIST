@@ -543,7 +543,9 @@ export function InsightsWorkspace() {
                         <td className="px-3 py-2 text-right font-mono text-emerald-400">
                           {s.nearestStationToCenterKm !== null
                             ? `${s.nearestStationToCenterKm} km`
-                            : 'n/a'}
+                            : stationsMap[s.cityId]?.statusCode === 'ok_empty'
+                              ? '0 in 15 km'
+                              : stationsMap[s.cityId]?.statusCode ?? 'Unavailable'}
                         </td>
                       </tr>
                     ))}

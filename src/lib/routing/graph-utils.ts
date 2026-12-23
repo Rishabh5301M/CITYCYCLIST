@@ -13,8 +13,11 @@ import type {
   CityId,
   CompactGraphEdge,
   CompactGraphNode,
+  EdgeAccessClassification,
+  GraphAccessDiagnostics,
   SnapResult,
 } from '@/types/citycyclist';
+import { classifyEdgeAccess, summarizeGraphAccess } from './access';
 
 const EARTH_RADIUS_M = 6_371_000;
 const DEG_TO_RAD = Math.PI / 180;
@@ -58,6 +61,7 @@ export interface IndexedEdge {
   fromIdx: number;
   toIdx: number;
   raw: CompactGraphEdge;
+  access: EdgeAccessClassification;
 }
 
 export interface IndexedRoutingGraph {
@@ -77,6 +81,7 @@ export interface IndexedRoutingGraph {
   /** Sorted array copy for fast snapping iteration. */
   largestComponentList: number[];
   largestComponentRatio: number;
+  accessDiagnostics: GraphAccessDiagnostics;
 }
 
 /**
@@ -184,13 +189,17 @@ export function buildIndexedRoutingGraph(fixture: CityGraphFixture): IndexedRout
   const outgoing: number[][] = Array.from({ length: nodes.length }, () => []);
   const edges: IndexedEdge[] = [];
   const edgeById = new Map<string, IndexedEdge>();
+  const accessDiagnostics = summarizeGraphAccess(fixture.edges);
 
   for (const raw of fixture.edges) {
+    const access = classifyEdgeAccess(raw);
+    if (access.status === 'excluded') continue;
+
     const fromIdx = nodeIndex.get(raw.from);
     const toIdx = nodeIndex.get(raw.to);
     if (fromIdx === undefined || toIdx === undefined || fromIdx === toIdx) continue;
     const index = edges.length;
-    const indexed: IndexedEdge = { index, id: raw.id, fromIdx, toIdx, raw };
+    const indexed: IndexedEdge = { index, id: raw.id, fromIdx, toIdx, raw, access };
     edges.push(indexed);
     edgeById.set(raw.id, indexed);
     outgoing[fromIdx]?.push(index);
@@ -214,6 +223,7 @@ export function buildIndexedRoutingGraph(fixture: CityGraphFixture): IndexedRout
     largestComponentList,
     largestComponentRatio:
       nodes.length > 0 ? Number((largestScc.size / nodes.length).toFixed(4)) : 0,
+    accessDiagnostics,
   };
 }
 

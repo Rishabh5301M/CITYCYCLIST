@@ -175,9 +175,9 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
   },
   cleanest: {
     id: 'cleanest',
-    label: 'Cleanest Air',
-    shortLabel: 'Clean',
-    description: 'Minimizes inhaled PM2.5 and corridor pollutant exposure.',
+    label: 'Lowest Estimated Exposure',
+    shortLabel: 'Lowest Exposure',
+    description: 'Minimizes estimated inhaled PM2.5 and corridor pollutant exposure using CAMS + OSM heuristics.',
     color: '#22C55E',
     weights: {
       speed: 0.08,
@@ -223,9 +223,9 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
   },
   quietest: {
     id: 'quietest',
-    label: 'Quietest',
-    shortLabel: 'Quiet',
-    description: 'Avoids high-volume arterials in favour of calm neighbourhood streets and parks.',
+    label: 'Low-Arterial-Preference Route',
+    shortLabel: 'Low-Arterial',
+    description: 'Based on OSM road class, not measured traffic volume or noise; avoids high-order arterials.',
     color: '#60A5FA',
     weights: {
       speed: 0.08,

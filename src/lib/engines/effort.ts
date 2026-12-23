@@ -288,7 +288,9 @@ export function computeSegmentEffort(
   const speedMps =
     input.speedMps !== undefined && Number.isFinite(input.speedMps)
       ? clamp(input.speedMps, 1.0, 15)
-      : estimateSegmentSpeedMps(input.gradePct, riderConfig, headwindMps, input.surface);
+      : input.isDismount
+        ? 1.25 // ~4.5 km/h walking speed while dismounted
+        : estimateSegmentSpeedMps(input.gradePct, riderConfig, headwindMps, input.surface);
 
   const distanceM = Math.max(0, input.distanceM);
   const durationS = distanceM > 0 ? distanceM / speedMps : 0;
@@ -310,7 +312,8 @@ export function computeSegmentEffort(
   // Separate e-bike pedal assist watts vs human rider watts
   let motorAssistWatts = 0;
   const assistConfig = riderConfig.ebikeAssist;
-  const isEbike = riderConfig.bikeType === 'ebike' && (assistConfig?.enabled ?? true);
+  const isEbike =
+    !input.isDismount && riderConfig.bikeType === 'ebike' && (assistConfig?.enabled ?? true);
 
   if (isEbike && totalDemandWatts > 0) {
     const level = assistConfig?.assistLevel ?? 'tour';
@@ -353,6 +356,7 @@ export function computeSegmentEffort(
     motorAssistKj: round(motorAssistKj, 3),
     energyKcal: round(energyKcal, 2),
     isSteep: input.gradePct > 5,
+    isDismount: Boolean(input.isDismount),
   };
 }
 
@@ -416,6 +420,7 @@ export function evaluateRouteEffort(params: {
   let weightedMotorPower = 0;
   let steepSegmentCount = 0;
   let roughWeightedDist = 0;
+  let knownSurfaceDistanceM = 0;
 
   segments.forEach((seg, idx) => {
     const rawSeg = params.segmentInputs[idx];
@@ -423,6 +428,11 @@ export function evaluateRouteEffort(params: {
     totalDurationS += seg.durationS;
     if (seg.gradePct > 0.5) estimatedClimbTimeS += seg.durationS;
     if (seg.isSteep) steepSegmentCount += 1;
+
+    const rawSurface = rawSeg?.surface?.trim().toLowerCase() ?? '';
+    if (rawSurface.length > 0 && rawSurface !== 'unknown' && rawSurface !== 'unmapped') {
+      knownSurfaceDistanceM += seg.distanceM;
+    }
 
     gravityWorkKj += (seg.gravityWatts * seg.durationS) / 1000;
     rollingWorkKj += (seg.rollingWatts * seg.durationS) / 1000;
@@ -456,6 +466,24 @@ export function evaluateRouteEffort(params: {
     Math.min(1.2, steepSegmentCount * 0.25) +
     Math.min(1.0, roughnessPenalty);
   const difficultyScore = round(clamp(rawDifficulty, 1, 10), 1);
+  const unknownSurfaceDistanceM = Math.max(0, totalDistanceM - knownSurfaceDistanceM);
+  const knownSurfacePct =
+    totalDistanceM > 0 ? round((knownSurfaceDistanceM / totalDistanceM) * 100, 1) : 0;
+  const unknownSurfacePct = totalDistanceM > 0 ? round(100 - knownSurfacePct, 1) : 100;
+  const assumedSurfaceLabel = 'Asphalt / Smooth Paved (default)';
+  const assumedCrr = BIKE_PHYSICS[params.riderConfig.bikeType].crrAsphalt;
+  const surfaceLevel: 'High' | 'Moderate' | 'Low' | 'Unknown' =
+    totalDistanceM <= 0 || knownSurfacePct === 0
+      ? 'Unknown'
+      : knownSurfacePct >= 80
+        ? 'High'
+        : knownSurfacePct >= 45
+          ? 'Moderate'
+          : 'Low';
+  const surfaceWarning =
+    unknownSurfacePct >= 15
+      ? `${unknownSurfacePct}% of route distance (${round(unknownSurfaceDistanceM / 1000, 2)} km) lacks OSM surface tags; effort uses default ${assumedSurfaceLabel} (Crr ${assumedCrr}). Unmapped rough segments could shift effort scores and route rankings.`
+      : null;
 
   return {
     totalDistanceM: round(totalDistanceM, 1),
@@ -487,6 +515,16 @@ export function evaluateRouteEffort(params: {
     difficultyScore,
     steepSegmentCount,
     segments,
+    surfaceConfidence: {
+      knownSurfacePct,
+      unknownSurfacePct,
+      unknownSurfaceDistanceM: round(unknownSurfaceDistanceM, 1),
+      totalDistanceM: round(totalDistanceM, 1),
+      assumedSurfaceLabel,
+      assumedCrr,
+      level: surfaceLevel,
+      warning: surfaceWarning,
+    },
     provenance: createSourceMeta({
       provenance: params.eleSource === 'unavailable' ? 'estimated' : 'modelled',
       source:

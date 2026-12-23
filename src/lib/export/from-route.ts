@@ -150,6 +150,8 @@ export function exportLiveRouteReport(
     avgPm25UgM3: alt.pollutionSummary.avgPm25UgM3,
     inhaledDoseUg: alt.pollutionSummary.inhaledDoseUg,
     uncertainty: alt.pollutionSummary.uncertainty,
+    factorBreakdown: alt.pollutionSummary.factorBreakdown ?? null,
+    surfaceConfidence: alt.effortSummary.surfaceConfidence ?? null,
     safetyScore: alt.safetySummary.avgScore,
     avgShadeFraction: alt.thermalSummary.avgShadeFraction,
     wayTypeBreakdownPct: alt.safetySummary.wayTypeBreakdownPct,

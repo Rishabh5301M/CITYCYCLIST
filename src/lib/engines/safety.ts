@@ -13,6 +13,7 @@ import {
   isHazardActive,
   matchHazardsToEdge,
 } from '@/lib/persistence/hazard-utils';
+import { classifyEdgeAccess } from '@/lib/routing/access';
 import { createSourceMeta } from '@/lib/utils';
 import type {
   EdgeSafetyResult,
@@ -124,6 +125,48 @@ export function evaluateEdgeSafety(
   const surface = edge.surface ? edge.surface.toLowerCase() : null;
   const unknownFields: string[] = [];
   const warnings: string[] = [];
+
+  const accessClassification = classifyEdgeAccess({
+    highway: edge.highway,
+    access: edge.access,
+    bicycle: edge.bicycle,
+    cycleway: edge.cycleway,
+    foot: edge.foot,
+    construction: edge.construction,
+    sharedPath: edge.sharedPath,
+    stairs: edge.stairs,
+  });
+
+  if (accessClassification.status === 'excluded') {
+    const reasonLabel =
+      accessClassification.reason === 'construction_closed'
+        ? 'Non-routable: construction or road closure.'
+        : accessClassification.reason === 'bicycle_no'
+          ? 'Non-routable: cycling prohibited (bicycle=no).'
+          : accessClassification.reason === 'footway_unpermitted'
+            ? 'Non-routable: pedestrian/footway without bicycle permission.'
+            : 'Non-routable: restricted access (access=private/no).';
+    return {
+      edgeId: edge.id,
+      score: 0,
+      infraScore: 0,
+      lightingScore: 0,
+      roadScore: 0,
+      hazardPenalty: 100,
+      completenessRatio: 0,
+      unknownFields,
+      matchedHazardIds: [],
+      isNightOrDusk: context.isNightOrDusk,
+      warnings: [reasonLabel],
+      accessClassification,
+      caveat: SAFETY_CAVEAT,
+      provenance: 'estimated',
+    };
+  }
+
+  if (accessClassification.isDismount) {
+    warnings.push('Dismount required (bicycle=dismount — walking speed ~4.5 km/h).');
+  }
 
   // 1. Infrastructure score (I: 0..100)
   let infraScore = 30;
@@ -266,6 +309,10 @@ export function evaluateEdgeSafety(
     }
   }
 
+  if (accessClassification.isDismount) {
+    hazardPenalty += 12;
+  }
+
   hazardPenalty = clamp(hazardPenalty, 0, 75);
 
   // Mapped completeness across the 4 key OSM safety tags
@@ -293,6 +340,7 @@ export function evaluateEdgeSafety(
     matchedHazardIds,
     isNightOrDusk: context.isNightOrDusk,
     warnings,
+    accessClassification,
     caveat: SAFETY_CAVEAT,
     provenance: 'estimated',
   };
@@ -441,6 +489,8 @@ export function evaluateRouteSafety(params: {
   let worstEdgeName: string | null = null;
   let minCompleteness = Infinity;
   let completenessWeighted = 0;
+  let dismountCount = 0;
+  let dismountDistanceM = 0;
   const uniqueHazards = new Set<string>();
 
   const wayDist = {
@@ -477,6 +527,10 @@ export function evaluateRouteSafety(params: {
     }
     if (res.score > maxScore) maxScore = res.score;
     for (const hid of res.matchedHazardIds) uniqueHazards.add(hid);
+    if (res.accessClassification?.isDismount) {
+      dismountCount += 1;
+      dismountDistanceM += dist;
+    }
 
     // Way-type bucket
     const hw = edge.highway.toLowerCase();
@@ -552,6 +606,8 @@ export function evaluateRouteSafety(params: {
     minCompletenessRatio: Number.isFinite(minCompleteness) ? minCompleteness : 0,
     avgCompletenessRatio: totalDist > 0 ? round(completenessWeighted / totalDist, 2) : 0,
     matchedHazardCount: uniqueHazards.size,
+    dismountCount,
+    dismountDistanceM: round(dismountDistanceM, 1),
     caveat: SAFETY_CAVEAT,
     provenance: 'estimated',
     intersections,

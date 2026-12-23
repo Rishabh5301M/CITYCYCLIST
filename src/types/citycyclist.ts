@@ -785,6 +785,9 @@ export interface CompactGraphEdge {
   maxspeedKph: number | null;
   oneway: boolean;
   access: string | null;
+  bicycle?: string | null;
+  foot?: string | null;
+  construction?: string | null;
   sharedPath: boolean;
   stairs: boolean;
   name: string | null;
@@ -894,8 +897,17 @@ export interface EnvCacheSnapshot {
   };
 }
 
+export type StationStatusCode =
+  | 'available'
+  | 'ok_empty'
+  | 'unconfigured'
+  | 'auth_error'
+  | 'rate_limited'
+  | 'upstream_error';
+
 export interface StationLookupResult {
   status: 'available' | 'unavailable';
+  statusCode?: StationStatusCode;
   provenance: DataProvenance;
   stations: Array<{
     id: string;
@@ -907,6 +919,8 @@ export interface StationLookupResult {
     pm25UgM3: number | null;
     lastUpdated: string | null;
     isReferenceGrade: boolean;
+    sensorType?: 'reference_grade' | 'air_sensor' | 'unknown';
+    parameters?: string[];
     provenance: DataProvenance;
   }>;
   reason?: string;
@@ -954,6 +968,8 @@ export interface SegmentEffortInput {
   stopRestart?: boolean;
   /** Optional override speed (m/s). If omitted, uses estimateSegmentSpeedMps(). */
   speedMps?: number;
+  /** True when cyclist must dismount and walk (~4.5 km/h). */
+  isDismount?: boolean;
 }
 
 export interface SegmentEffortMetrics {
@@ -975,6 +991,20 @@ export interface SegmentEffortMetrics {
   energyKcal: number;
   /** True when the segment grade exceeds 5%. */
   isSteep: boolean;
+  isDismount?: boolean;
+}
+
+export type SurfaceConfidenceLevel = 'High' | 'Moderate' | 'Low' | 'Unknown';
+
+export interface SurfaceDataConfidence {
+  knownSurfacePct: number;
+  unknownSurfacePct: number;
+  unknownSurfaceDistanceM: number;
+  totalDistanceM: number;
+  assumedSurfaceLabel: string;
+  assumedCrr: number;
+  level: SurfaceConfidenceLevel;
+  warning: string | null;
 }
 
 export interface RouteEffortSummary {
@@ -1010,6 +1040,7 @@ export interface RouteEffortSummary {
   difficultyScore: number;
   steepSegmentCount: number;
   segments: SegmentEffortMetrics[];
+  surfaceConfidence?: SurfaceDataConfidence;
   provenance: DataSourceMeta;
 }
 
@@ -1042,6 +1073,30 @@ export interface IndiaNaqiResult {
   category: IndiaNaqiCategory;
   note: string;
   provenance: DataProvenance;
+}
+
+export interface ObservedCpcbSubIndexResult {
+  aqi: number | null;
+  category: IndiaNaqiCategory;
+  eligible: boolean;
+  validHoursCount: number;
+  requiredHoursCount: number;
+  windowHours: number;
+  reason: string;
+  provenance: 'measured' | 'unknown';
+}
+
+export interface ForecastPm25IndicatorResult {
+  aqi: number | null;
+  category: IndiaNaqiCategory;
+  label: 'Proxy — not official CPCB AQI';
+  provenance: DataProvenance;
+  note: string;
+}
+
+export interface IndiaNaqiSplitResult {
+  observedCpcbPm25SubIndex: ObservedCpcbSubIndexResult;
+  forecastPm25Indicator: ForecastPm25IndicatorResult;
 }
 
 export interface MicroenvironmentFactor {
@@ -1105,12 +1160,40 @@ export interface SegmentPollutionMetrics {
   provenance: DataProvenance;
 }
 
+export interface SensitivityRangeComponent {
+  id: string;
+  label: string;
+  pct: number;
+}
+
 export interface PollutionUncertaintyBand {
   low: number | null;
   mid: number | null;
   high: number | null;
   relativeHalfWidthPct: number;
   drivers: string[];
+  components?: SensitivityRangeComponent[];
+  disclaimer?: string;
+}
+
+export interface PollutionFactorBreakdown {
+  baselineCamsPm25UgM3: number | null;
+  primaryArterialAdjustmentPct: number | null;
+  residentialAdjustmentPct: number | null;
+  cyclewayAdjustmentPct: number | null;
+  parkAdjacencyAdjustmentPct: number | null;
+  otherContextAdjustmentPct: number | null;
+  overallMicroenvironmentMultiplier: number;
+  openAqCalibration: {
+    applied: boolean;
+    statusLabel: string;
+    biasRatio: number;
+    offsetPct: number;
+    stationResidualUgM3: number | null;
+    measuredStationPm25UgM3: number | null;
+    nearestStationKm: number | null;
+  };
+  methodologyNote: string;
 }
 
 export interface RoutePollutionSummary {
@@ -1125,8 +1208,10 @@ export interface RoutePollutionSummary {
   avgVeLMin: number | null;
   peakVeLMin: number | null;
   uncertainty: PollutionUncertaintyBand;
+  factorBreakdown?: PollutionFactorBreakdown;
   calibration: StationCalibrationResult;
   indiaNaqi: IndiaNaqiResult;
+  cpcbSplit?: IndiaNaqiSplitResult;
   segments: SegmentPollutionMetrics[];
   provenance: DataProvenance;
   meta: DataSourceMeta;
@@ -1171,6 +1256,9 @@ export interface SafetyEdgeInput {
   maxspeedKph?: number | null;
   widthM?: number | null;
   access?: string | null;
+  bicycle?: string | null;
+  foot?: string | null;
+  construction?: string | null;
   sharedPath?: boolean;
   stairs?: boolean;
   distanceM?: number;
@@ -1210,6 +1298,7 @@ export interface EdgeSafetyResult {
   matchedHazardIds: string[];
   isNightOrDusk: boolean;
   warnings: string[];
+  accessClassification?: EdgeAccessClassification;
   caveat: string;
   provenance: 'estimated';
 }
@@ -1262,6 +1351,8 @@ export interface RouteSafetySummary {
   minCompletenessRatio: number;
   avgCompletenessRatio: number;
   matchedHazardCount: number;
+  dismountCount?: number;
+  dismountDistanceM?: number;
   caveat: string;
   provenance: 'estimated';
   intersections: RouteIntersectionAnalysis[];
@@ -1281,7 +1372,7 @@ export interface SolarPosition {
   equationOfTimeMin: number;
 }
 
-export type HeatStressLevel = 'Low' | 'Moderate' | 'Caution' | 'Extreme';
+export type HeatStressLevel = 'Low' | 'Moderate' | 'Caution' | 'Extreme' | 'Unknown';
 
 export interface HeatStressClassification {
   level: HeatStressLevel;
@@ -1315,7 +1406,7 @@ export interface EdgeShadeEstimate {
   provenance: 'estimated';
 }
 
-export type WetRoadRiskLevel = 'low' | 'moderate' | 'high';
+export type WetRoadRiskLevel = 'low' | 'moderate' | 'high' | 'unknown';
 
 export interface SegmentThermalMetrics {
   segmentId: string;
@@ -1380,10 +1471,36 @@ export interface RouteThermalDelta {
 /*  Prompt 4 Extensions — Module A (Multi-Objective A*, Pareto, Detours)      */
 /* -------------------------------------------------------------------------- */
 
+export type EdgeAccessStatus = 'routable' | 'dismount' | 'excluded';
+export type EdgeAccessReason =
+  | 'allowed'
+  | 'bicycle_no'
+  | 'access_restricted'
+  | 'footway_unpermitted'
+  | 'construction_closed'
+  | 'bicycle_dismount';
+
+export interface EdgeAccessClassification {
+  status: EdgeAccessStatus;
+  reason: EdgeAccessReason;
+  isDismount: boolean;
+  closureExcluded: boolean;
+}
+
+export interface GraphAccessDiagnostics {
+  excludedBicycleNo: number;
+  excludedAccessRestricted: number;
+  excludedFootwayPedestrian: number;
+  excludedConstructionClosed: number;
+  dismountEdges: number;
+  missingAccessTagsNote: string;
+}
+
 export interface RoutingHardConstraints {
   avoidZones?: AvoidZone[];
   avoidUnpaved?: boolean;
   avoidStairs?: boolean;
+  avoidDismount?: boolean;
   /** Maximum grade (%) before excluding (or heavily penalizing on soft relax). */
   avoidSteepPct?: number | null;
   avoidNoCycleway?: boolean;
@@ -1442,6 +1559,7 @@ export interface RoutingSuiteResult {
   constraintRelaxedWarning: string | null;
   precomputeTimeMs: number;
   computeTimeMs: number;
+  accessDiagnostics?: GraphAccessDiagnostics;
   notices: string[];
 }
 

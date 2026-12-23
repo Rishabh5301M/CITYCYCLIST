@@ -357,7 +357,7 @@ export function EnvironmentWorkspace() {
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm">Current Snapshot</CardTitle>
                 <Badge variant="outline" className="text-[10px]">
-                  {isIndia ? 'INDIA_NAQI (derived)' : 'US / EU AQI'}
+                  {isIndia ? 'Forecast Indicator (Proxy)' : 'US / EU AQI'}
                 </Badge>
               </div>
               <CardDescription className="text-[11px]">
@@ -380,7 +380,7 @@ export function EnvironmentWorkspace() {
               </div>
               <div className="rounded-lg border border-border bg-elevated p-2.5">
                 <div className="text-[10px] text-muted-foreground">
-                  {isIndia ? 'India NAQI*' : 'US / EU AQI'}
+                  {isIndia ? 'Forecast Indicator (Proxy)' : 'US / EU AQI'}
                 </div>
                 <div className="mt-0.5 font-mono text-base font-semibold text-cc-accent tabular-nums">
                   {indiaNaqi && indiaNaqi.aqi !== null
@@ -392,6 +392,11 @@ export function EnvironmentWorkspace() {
                     {indiaNaqi?.category ?? `EU ${current?.europeanAqi ?? '—'}`}
                   </span>
                 </div>
+                {isIndia ? (
+                  <div className="mt-0.5 text-[10px] text-muted-foreground">
+                    Proxy — not official CPCB AQI (Obs CPCB: null)
+                  </div>
+                ) : null}
               </div>
               <div className="rounded-lg border border-border bg-elevated p-2.5">
                 <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
@@ -417,7 +422,11 @@ export function EnvironmentWorkspace() {
                     ? `${current.windSpeedKmh.toFixed(1)} km/h`
                     : '—'}{' '}
                   <span className="font-normal text-muted-foreground">
-                    · {current?.precipitationProbabilityPct ?? 0}%
+                    ·{' '}
+                    {current?.precipitationProbabilityPct !== null &&
+                    current?.precipitationProbabilityPct !== undefined
+                      ? `${current.precipitationProbabilityPct}%`
+                      : '—'}
                   </span>
                 </div>
               </div>
@@ -434,9 +443,13 @@ export function EnvironmentWorkspace() {
             </CardHeader>
             <CardContent className="space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Active OpenAQ stations (15 km)</span>
+                <span className="text-muted-foreground">OpenAQ status</span>
                 <span className="font-mono font-semibold text-foreground">
-                  {stations?.status === 'available' ? stations.stations.length : 0}
+                  {stations?.status === 'available'
+                    ? `${stations.stations.length} active within 15 km`
+                    : stations?.statusCode === 'ok_empty'
+                      ? '0 within 15 km (ok_empty)'
+                      : stations?.statusCode ?? (loading ? 'Checking...' : 'unavailable')}
                 </span>
               </div>
               <div className="flex items-center justify-between">
@@ -446,10 +459,24 @@ export function EnvironmentWorkspace() {
                 </span>
               </div>
               {nearestStation ? (
-                <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-2 text-[11px] text-emerald-200">
-                  <strong>{nearestStation.name}</strong>: PM2.5{' '}
-                  {nearestStation.pm25UgM3 !== null ? `${nearestStation.pm25UgM3} µg/m³` : 'n/a'} ·{' '}
-                  Measured
+                <div className="space-y-1 rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-2 text-[11px] text-emerald-200">
+                  <div>
+                    <strong>{nearestStation.name}</strong>: PM2.5{' '}
+                    {nearestStation.pm25UgM3 !== null ? `${nearestStation.pm25UgM3} µg/m³` : 'n/a'} ·{' '}
+                    Measured
+                  </div>
+                  <div className="text-[10px] text-emerald-200/80">
+                    Type: {nearestStation.sensorType ?? (nearestStation.isReferenceGrade ? 'reference_grade' : 'unknown')} ·{' '}
+                    Updated:{' '}
+                    {nearestStation.lastUpdated
+                      ? `${new Date(nearestStation.lastUpdated).toLocaleTimeString()} (${Math.max(0, Math.round((Date.now() - Date.parse(nearestStation.lastUpdated)) / 60000))} min ago)`
+                      : 'Timestamp unknown'}
+                  </div>
+                  {nearestStation.parameters && nearestStation.parameters.length > 0 ? (
+                    <div className="text-[10px] text-emerald-200/80">
+                      Parameters: {nearestStation.parameters.join(', ')}
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <div className="rounded-lg border border-border bg-elevated p-2 text-[11px] text-muted-foreground">

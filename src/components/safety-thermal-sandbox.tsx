@@ -504,16 +504,28 @@ export function SafetyThermalSandbox() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">Thermal &amp; Weather Risks</span>
                 <Badge
-                  variant={heatStress.level === 'Low' ? 'measured' : 'estimated'}
+                  variant={
+                    heatStress.level === 'Unknown'
+                      ? 'unknown'
+                      : heatStress.level === 'Low'
+                        ? 'measured'
+                        : 'estimated'
+                  }
                   className="text-[10px]"
                 >
                   Heat Stress: {heatStress.level}
                 </Badge>
                 <Badge
-                  variant={wetRoadRisk === 'low' ? 'measured' : 'estimated'}
+                  variant={
+                    wetRoadRisk === 'unknown'
+                      ? 'unknown'
+                      : wetRoadRisk === 'low'
+                        ? 'measured'
+                        : 'estimated'
+                  }
                   className="text-[10px]"
                 >
-                  Wet Road: {wetRoadRisk}
+                  Wet Road: {wetRoadRisk === 'unknown' ? 'Unknown' : wetRoadRisk}
                 </Badge>
               </div>
               {alerts.length > 0 ? (

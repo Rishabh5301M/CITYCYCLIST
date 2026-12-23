@@ -46,7 +46,7 @@ const DATA_MATRIX = [
   },
   {
     source: 'OpenAQ v3 Ground Stations',
-    license: 'Station-specific open licenses',
+    license: 'Station-specific open licenses (X-API-Key required)',
     resolution: 'Point reference / low-cost sensors',
     frequency: 'Live API (IDW bias calibration when active)',
     provenance: 'measured' as const,
@@ -72,9 +72,9 @@ const EQUATIONS = [
     note: 'Every deduplicated candidate route (Jaccard length overlap > 0.88 merged) is evaluated after full smoothing/physics/env engines. Non-dominated options form the Pareto frontier.',
   },
   {
-    title: '3. 3-Layer Hybrid Pollution Model (Module B)',
+    title: '3. 3-Layer Hybrid Pollution Model & Sensitivity Range (Module B)',
     formula: 'C_seg = C_CAMS · b_IDW_OpenAQ · m_OSM(highway, cycleway, park, dust, wind)',
-    note: 'Layer 1 regional baseline (modelled, ~45 km) + Layer 2 bounded OSM road/park heuristic (estimated, never labelled measured) + Layer 3 inverse-distance-weighted OpenAQ v3 bias ratio (measured when fresh stations exist).',
+    note: 'Layer 1 regional baseline (modelled, ~45 km) + Layer 2 estimated microenvironment heuristics (not an empirically validated street-level dispersion model) + Layer 3 OpenAQ v3 IDW calibration when active. The Estimated Exposure Sensitivity Range (±18% VE/biomechanics, +16% missing OpenAQ calibration, +12% cached baseline, +10% OSM heuristic) reflects transparent model assumptions — not a statistically derived confidence interval. Station-validation and formal sensitivity analysis are planned future work.',
   },
   {
     title: '4. Cycling Power & Inhaled Dose Model (Modules D & B3)',
@@ -137,7 +137,7 @@ export function MethodologyView() {
               detail:
                 json.status === 'available'
                   ? `HTTP 200 · ${count} live measured station(s)`
-                  : `Fallback (${String(json.reason ?? 'unavailable')})`,
+                  : `[${String(json.statusCode ?? 'unavailable')}] ${String(json.reason ?? 'CAMS modelled fallback active')}`,
             };
           }
           return {
@@ -303,9 +303,41 @@ export function MethodologyView() {
               samples deduplicated on a 0.002° grid blur short ramps, bridges, and underpasses.
             </li>
             <li>
+              <strong className="text-foreground">OpenAQ v3 authentication:</strong> Requires a
+              server-side <code>OPENAQ_API_KEY</code> sent via <code>X-API-Key</code>. Missing
+              keys (<code>unconfigured</code>), <code>auth_error</code>, <code>rate_limited</code>
+              , <code>upstream_error</code>, and <code>ok_empty</code> are separated explicitly
+              and fall back to CAMS modelled forecasts.
+            </li>
+            <li>
+              <strong className="text-foreground">CPCB sub-index vs Forecast indicator:</strong>{' '}
+              The official Observed CPCB PM2.5 sub-index requires 24-hour measured station readings
+              with at least 16 valid hours and returns <code>null</code> otherwise; hourly CAMS
+              outputs render solely as a <em>Proxy — not official CPCB AQI</em> indicator.
+            </li>
+            <li>
+              <strong className="text-foreground">Hard access &amp; dismount rules:</strong>{' '}
+              <code>bicycle=no</code>, <code>access=private/no</code> (without bicycle permission),
+              unpermitted <code>footway/pedestrian</code>, and <code>construction/closed</code> ways
+              are excluded before Tarjan SCC &amp; snapping. Bundled city fixtures omit raw{' '}
+              <code>bicycle</code>/<code>foot</code>/<code>construction</code> tags until rebuilt
+              with <code>npm.cmd run data:build</code>.
+            </li>
+            <li>
               <strong className="text-foreground">Modelled/estimated ≠ sensor readings:</strong>{' '}
               Microenvironment multipliers, safety suitability scores, and shade proxies are
               transparent heuristics, not direct telemetry or validated crash probabilities.
+            </li>
+            <li>
+              <strong className="text-foreground">Low-Arterial-Preference vs noise/traffic:</strong>{' '}
+              The Low-Arterial-Preference profile uses OSM <code>highway=*</code> road classes and
+              does not measure real-time traffic volume or decibel noise.
+            </li>
+            <li>
+              <strong className="text-foreground">Unknown road surfaces &amp; effort:</strong>{' '}
+              Untagged OSM surfaces default to smooth paved (<code>C_rr</code>) with explicit{' '}
+              <code>Surface-Data Confidence</code> reporting; unmapped rough segments may shift
+              effort scores and rankings.
             </li>
           </ul>
         </CardContent>

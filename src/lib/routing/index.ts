@@ -55,3 +55,11 @@ export {
 } from './external-fallback';
 
 export { RoutingWorkerClient } from './worker-client';
+
+export {
+  DISMOUNT_WALK_SPEED_KMH,
+  DISMOUNT_WALK_SPEED_MPS,
+  classifyEdgeAccess,
+  summarizeGraphAccess,
+} from './access';
+export type { AccessTagInput } from './access';
