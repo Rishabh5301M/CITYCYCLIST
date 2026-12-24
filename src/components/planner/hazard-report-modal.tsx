@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { AlertTriangle, ThumbsUp, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/surface';
 import {
   buildHazardReportPayload,
   findNearbyDuplicateHazard,
@@ -11,7 +12,7 @@ import {
 } from '@/lib/persistence/hazard-utils';
 import type { CityId, HazardReport, HazardSeverity, HazardType } from '@/types/citycyclist';
 
-const C4_OPTIONS: Array<{ type: HazardType; label: string }> = [
+const HAZARD_OPTIONS: Array<{ type: HazardType; label: string }> = [
   { type: 'broken_surface', label: 'Broken surface' },
   { type: 'obstruction', label: 'Obstruction' },
   { type: 'missing_markings', label: 'Missing cycle-lane markings' },
@@ -54,7 +55,7 @@ export function HazardReportModal({
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
-    const label = C4_OPTIONS.find((o) => o.type === type)?.label ?? type;
+    const label = HAZARD_OPTIONS.find((o) => o.type === type)?.label ?? type;
     const parsed = hazardReportInputSchema.safeParse({
       cityId,
       type,
@@ -78,57 +79,61 @@ export function HazardReportModal({
   }
 
   return (
-    <div className="pointer-events-auto w-80 max-w-[90vw] rounded-xl border border-amber-500/40 bg-surface/95 p-3.5 text-xs shadow-panel backdrop-blur-md">
+    <Surface
+      variant="float"
+      padding="md"
+      className="pointer-events-auto w-80 max-w-[90vw] border-[var(--status-warning-stroke)]/50 bg-surface text-xs"
+    >
       <div className="flex items-center justify-between border-b border-border pb-2">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
-          <AlertTriangle className="h-3.5 w-3.5" />
-          Report Road Hazard (C4)
+        <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--status-warning-fg)]">
+          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+          Report Road Hazard
         </span>
         <button
           type="button"
           onClick={onClose}
-          className="text-muted-foreground hover:text-foreground"
+          className="flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground hover:bg-subtle hover:text-foreground"
           aria-label="Close report form"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      <p className="mt-1.5 font-mono text-[10px] text-muted-foreground tabular-nums">
-        {lat.toFixed(5)}, {lng.toFixed(5)} · Saved locally in browser (community prototype)
+      <p className="mt-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+        {lat.toFixed(5)}, {lng.toFixed(5)} · Saved locally in browser
       </p>
 
       {duplicate ? (
-        <div className="mt-2.5 space-y-2 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px]">
-          <p className="text-amber-200">
-            Similar active report found within 30 m: <strong>{duplicate.title}</strong> (
+        <div className="mt-2.5 space-y-2 rounded-md border border-[var(--status-warning-stroke)]/40 bg-[var(--status-warning-bg)] p-2.5 text-[11px]">
+          <p className="text-[var(--status-warning-fg)]">
+            Similar active report within 30 m: <strong>{duplicate.title}</strong> (
             {duplicate.upvotes} confirm{duplicate.upvotes === 1 ? '' : 's'}).
           </p>
           <Button
             type="button"
             size="sm"
             variant="secondary"
-            className="h-7 w-full text-[11px]"
+            className="w-full text-[11px]"
             onClick={() => onConfirmExisting(duplicate.id)}
           >
-            <ThumbsUp className="h-3 w-3" />
-            <span>Confirm / Upvote Existing Report</span>
+            <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Confirm Existing Report</span>
           </Button>
         </div>
       ) : null}
 
       <form onSubmit={handleSave} className="mt-2.5 space-y-2.5">
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground" htmlFor="c4-type">
+          <label className="text-[11px] font-medium text-muted-foreground" htmlFor="hz-type">
             Issue Type
           </label>
           <select
-            id="c4-type"
+            id="hz-type"
             value={type}
             onChange={(e) => setType(e.target.value as HazardType)}
-            className="w-full rounded-lg border border-border bg-elevated px-2.5 py-1.5 text-xs text-foreground"
+            className="min-h-[38px] w-full rounded-sm border border-border bg-subtle px-2.5 py-1.5 text-xs text-foreground focus:border-brand focus:outline-none"
           >
-            {C4_OPTIONS.map((opt) => (
+            {HAZARD_OPTIONS.map((opt) => (
               <option key={opt.type} value={opt.type}>
                 {opt.label}
               </option>
@@ -138,14 +143,14 @@ export function HazardReportModal({
 
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <label className="text-[10px] text-muted-foreground" htmlFor="c4-sev">
+            <label className="text-[11px] font-medium text-muted-foreground" htmlFor="hz-sev">
               Severity
             </label>
             <select
-              id="c4-sev"
+              id="hz-sev"
               value={severity}
               onChange={(e) => setSeverity(e.target.value as HazardSeverity)}
-              className="w-full rounded-lg border border-border bg-elevated px-2 py-1.5 text-xs text-foreground"
+              className="min-h-[38px] w-full rounded-sm border border-border bg-subtle px-2 py-1.5 text-xs text-foreground focus:border-brand focus:outline-none"
             >
               <option value="low">Low</option>
               <option value="medium">Moderate</option>
@@ -153,14 +158,14 @@ export function HazardReportModal({
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-[10px] text-muted-foreground" htmlFor="c4-ttl">
-              Expiry TTL
+            <label className="text-[11px] font-medium text-muted-foreground" htmlFor="hz-ttl">
+              Expiry
             </label>
             <select
-              id="c4-ttl"
+              id="hz-ttl"
               value={ttlPreset}
               onChange={(e) => setTtlPreset(e.target.value as HazardTtlPreset)}
-              className="w-full rounded-lg border border-border bg-elevated px-2 py-1.5 text-xs text-foreground"
+              className="min-h-[38px] w-full rounded-sm border border-border bg-subtle px-2 py-1.5 text-xs text-foreground focus:border-brand focus:outline-none"
             >
               <option value="24h">24 hours</option>
               <option value="7d">7 days</option>
@@ -170,31 +175,33 @@ export function HazardReportModal({
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground" htmlFor="c4-note">
+          <label className="text-[11px] font-medium text-muted-foreground" htmlFor="hz-note">
             Short Note (optional)
           </label>
           <input
-            id="c4-note"
+            id="hz-note"
             type="text"
             maxLength={400}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="e.g. Ankle-deep near kerb after rain"
-            className="w-full rounded-lg border border-border bg-elevated px-2.5 py-1.5 text-xs text-foreground"
+            className="min-h-[38px] w-full rounded-sm border border-border bg-subtle px-2.5 py-1.5 text-xs text-foreground focus:border-brand focus:outline-none"
           />
         </div>
 
-        {errorMsg ? <p className="text-[10px] text-red-300">{errorMsg}</p> : null}
+        {errorMsg ? (
+          <p className="text-[11px] text-[var(--status-error-fg)]">{errorMsg}</p>
+        ) : null}
 
         <div className="flex items-center justify-end gap-2 pt-1">
-          <Button type="button" variant="ghost" size="sm" onClick={onClose} className="h-7 text-[11px]">
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" variant="default" size="sm" className="h-7 text-[11px]">
+          <Button type="submit" variant="primary" size="sm">
             Save Report
           </Button>
         </div>
       </form>
-    </div>
+    </Surface>
   );
 }

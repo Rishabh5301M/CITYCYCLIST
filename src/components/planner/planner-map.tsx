@@ -5,6 +5,7 @@ import maplibregl, { type GeoJSONSource, type Map as MapLibreMap, type Marker } 
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   AlertTriangle,
+  CloudSun,
   Cpu,
   Crosshair,
   Flag,
@@ -19,10 +20,11 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { ProvenanceBadge } from '@/components/provenance-badge';
+import { ProvenanceBadge } from '@/components/ui/provenance-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { CITIES, MAP_DEFAULTS } from '@/lib/constants';
+import { Surface } from '@/components/ui/surface';
+import { CITIES, MAP_DEFAULTS, ROUTE_VISUAL_STYLES } from '@/lib/constants';
 import {
   buildActiveRouteOverlayGeoJson,
   buildCityOverlayGeoJson,
@@ -105,6 +107,9 @@ interface PlannerMapProps {
   fiveMinRadiusM: number;
   hoverCursorPoint: { lat: number; lon: number; label: string } | null;
   replayState: RouteReplayState | null;
+  resizeSignal?: number;
+  conditionsContent?: React.ReactNode;
+  hasConditionWarnings?: boolean;
 }
 
 const SRC_BBOX = 'cc-city-bbox';
@@ -249,6 +254,9 @@ export function PlannerMap(props: PlannerMapProps) {
     fiveMinRadiusM,
     hoverCursorPoint,
     replayState,
+    resizeSignal = 0,
+    conditionsContent,
+    hasConditionWarnings = false,
   } = props;
 
   const containerRef = React.useRef<HTMLDivElement | null>(null);
@@ -266,12 +274,13 @@ export function PlannerMap(props: PlannerMapProps) {
   const [worstPopupOpen, setWorstPopupOpen] = React.useState(false);
   const [avoidHint, setAvoidHint] = React.useState<string | null>(null);
 
-  const [openDrawer, setOpenDrawer] = React.useState<'none' | 'layers' | 'pois'>('none');
+  const [openDrawer, setOpenDrawer] = React.useState<'none' | 'layers' | 'pois' | 'conditions'>('none');
   const [reportDraftCoord, setReportDraftCoord] = React.useState<{ lat: number; lng: number } | null>(null);
   const [activeIntersection, setActiveIntersection] = React.useState<RouteIntersectionAnalysis | null>(null);
   const [activeStation, setActiveStation] = React.useState<NonNullable<StationLookupResult['stations']>[number] | null>(null);
   const [activePoi, setActivePoi] = React.useState<FilteredPoi | null>(null);
   const [activeHazard, setActiveHazard] = React.useState<HazardReport | null>(null);
+  const [activeSegmentIdx, setActiveSegmentIdx] = React.useState<number | null>(null);
 
   const selectedAlt = React.useMemo(
     () => alternatives.find((a) => a.route.id === selectedRouteId) ?? alternatives[0] ?? null,
@@ -296,12 +305,14 @@ export function PlannerMap(props: PlannerMapProps) {
     stations: [] as StationLookupResult['stations'],
     pois: [] as FilteredPoi[],
     hazards: [] as HazardReport[],
+    selectedAlt: null as RoutedAlternative | null,
   });
   dataLookupRef.current = {
     intersections: selectedAlt?.safetySummary.intersections ?? [],
     stations: stations?.stations ?? [],
     pois: filteredPois,
     hazards,
+    selectedAlt,
   };
 
   const callbacksRef = React.useRef({
@@ -422,7 +433,12 @@ export function PlannerMap(props: PlannerMapProps) {
         source: SRC_ROUTES,
         filter: ['==', ['get', 'active'], false],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': ['get', 'color'], 'line-width': 3.5, 'line-opacity': 0.5 },
+        paint: {
+          'line-color': ['get', 'color'],
+          'line-width': 3.5,
+          'line-opacity': 0.62,
+          'line-dasharray': [2.2, 1.5],
+        },
       });
     }
 
@@ -433,7 +449,11 @@ export function PlannerMap(props: PlannerMapProps) {
         source: SRC_ROUTES,
         filter: ['==', ['get', 'active'], true],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '#070B14', 'line-width': 9, 'line-opacity': 0.85 },
+        paint: {
+          'line-color': !document.documentElement.classList.contains('dark') ? '#FFFFFF' : '#0F1614',
+          'line-width': 9,
+          'line-opacity': 0.92,
+        },
       });
     }
     if (!map.getLayer('cc-routes-active')) {
@@ -563,7 +583,7 @@ export function PlannerMap(props: PlannerMapProps) {
           type: 'Feature',
           properties: {
             id: alt.route.id,
-            color: alt.route.color,
+            color: ROUTE_VISUAL_STYLES[alt.route.profileId].stroke,
             active: alt.route.id === (selectedAlt?.route.id ?? ''),
           },
           geometry: {
@@ -769,6 +789,7 @@ export function PlannerMap(props: PlannerMapProps) {
       setActiveStation(null);
       setActivePoi(null);
       setActiveHazard(null);
+      setActiveSegmentIdx(null);
       setWorstPopupOpen(false);
     };
 
@@ -816,6 +837,34 @@ export function PlannerMap(props: PlannerMapProps) {
       if (clickModeRef.current === 'none') map.getCanvas().style.cursor = 'pointer';
     });
     map.on('mouseleave', 'cc-routes-inactive', () => {
+      if (clickModeRef.current === 'none') map.getCanvas().style.cursor = '';
+    });
+
+    // Clickable Segment Inspector on active route
+    map.on('click', 'cc-routes-active', (e) => {
+      if (clickModeRef.current !== 'none') return;
+      const curAlt = dataLookupRef.current.selectedAlt;
+      if (!curAlt || curAlt.route.segments.length === 0) return;
+      const { lng, lat } = e.lngLat;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      curAlt.route.segments.forEach((seg, idx) => {
+        for (const [sLng, sLat] of seg.coordinates) {
+          const d = (sLng - lng) * (sLng - lng) + (sLat - lat) * (sLat - lat);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = idx;
+          }
+        }
+      });
+      e.originalEvent?.stopPropagation?.();
+      closeAllCards();
+      setActiveSegmentIdx(bestIdx);
+    });
+    map.on('mouseenter', 'cc-routes-active', () => {
+      if (clickModeRef.current === 'none') map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', 'cc-routes-active', () => {
       if (clickModeRef.current === 'none') map.getCanvas().style.cursor = '';
     });
 
@@ -1122,74 +1171,106 @@ export function PlannerMap(props: PlannerMapProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitSignal]);
 
+  // Trigger map.resize() cleanly whenever sidebar collapses or bottom analytics drawer toggles
+  React.useEffect(() => {
+    if (resizeSignal <= 0) return;
+    const t = window.setTimeout(() => mapRef.current?.resize(), 120);
+    return () => window.clearTimeout(t);
+  }, [resizeSignal]);
+
   const activeLayerCount = Object.values(layers).filter(Boolean).length;
+  const activeSeg =
+    activeSegmentIdx !== null && selectedAlt ? selectedAlt.route.segments[activeSegmentIdx] ?? null : null;
+  const activeSegEffort =
+    activeSegmentIdx !== null && selectedAlt ? selectedAlt.effortSummary.segments[activeSegmentIdx] ?? null : null;
+  const activeSegPoll =
+    activeSegmentIdx !== null && selectedAlt ? selectedAlt.pollutionSummary.segments[activeSegmentIdx] ?? null : null;
+  const activeSegThermal =
+    activeSegmentIdx !== null && selectedAlt ? selectedAlt.thermalSummary.segments[activeSegmentIdx] ?? null : null;
+
+  const activeModeHint =
+    avoidHint ??
+    (clickMode === 'report_hazard'
+      ? 'Click anywhere on the map to drop a hazard pin.'
+      : clickMode === 'waypoint'
+        ? 'Click on the map to add an intermediate stop.'
+        : clickMode === 'origin'
+          ? 'Click on the map to set origin.'
+          : clickMode === 'destination'
+            ? 'Click on the map to set destination.'
+            : null);
 
   return (
-    <div className="relative h-full min-h-[58svh] w-full overflow-hidden rounded-2xl border border-border bg-[#060A12]">
-      <div ref={containerRef} className="h-full min-h-[58svh] w-full" />
+    <div className="relative h-full w-full overflow-hidden bg-subtle">
+      <div ref={containerRef} className="h-full w-full" />
 
-      {/* Top Floating Toolbar */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2">
+      {/* Desktop Opaque Floating Map Toolbar */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-20 hidden items-start justify-between gap-2 md:flex">
         <div className="flex flex-col items-start gap-2">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl border border-border bg-surface/90 p-1.5 backdrop-blur-md">
-            <Button variant="ghost" size="sm" onClick={fitBoundsNow} className="h-7 px-2 text-xs">
-              <Maximize2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Fit</span>
-            </Button>
-            <Button
-              variant={clickMode === 'avoid_rect' ? 'default' : 'ghost'}
-              size="sm"
-              title="Draw Avoid Zone"
-              aria-label="Draw Avoid Zone"
-              onClick={() => {
-                setOpenDrawer('none');
-                onChangeClickMode(clickMode === 'avoid_rect' ? 'none' : 'avoid_rect');
-              }}
-              className="h-7 px-2 text-xs"
-            >
-              <SquareDashed className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Avoid Zone</span>
-            </Button>
-            <Button
-              variant={showSharedSegments ? 'default' : 'ghost'}
-              size="sm"
-              onClick={onToggleSharedSegments}
-              className="h-7 px-2 text-xs"
-              disabled={sharedEdgeIds.length === 0}
-            >
-              <span>Shared</span>
-            </Button>
-            {/* Prompt 7: Floating Layers, C4 Report Mode & POI Filters */}
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-lg border border-cc-border-strong bg-surface p-1 shadow-float">
             <Button
               variant={openDrawer === 'layers' || activeLayerCount > 0 ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setOpenDrawer((d) => (d === 'layers' ? 'none' : 'layers'))}
-              className="h-7 px-2 text-xs"
+              className="h-8 px-2.5 text-xs"
             >
-              <Layers className="h-3.5 w-3.5 text-cc-accent" />
+              <Layers className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
               <span>Layers{activeLayerCount > 0 ? ` (${activeLayerCount})` : ''}</span>
+            </Button>
+            <Button
+              variant={clickMode === 'avoid_rect' ? 'primary' : 'ghost'}
+              size="sm"
+              title="Draw Avoid Area"
+              aria-label="Draw Avoid Area"
+              onClick={() => {
+                setOpenDrawer('none');
+                onChangeClickMode(clickMode === 'avoid_rect' ? 'none' : 'avoid_rect');
+              }}
+              className="h-8 px-2.5 text-xs"
+            >
+              <SquareDashed className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Avoid Area</span>
             </Button>
             <Button
               variant={openDrawer === 'pois' || filteredPois.length > 0 ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setOpenDrawer((d) => (d === 'pois' ? 'none' : 'pois'))}
-              className="h-7 px-2 text-xs"
+              className="h-8 px-2.5 text-xs"
             >
-              <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+              <MapPin className="h-3.5 w-3.5 text-[#18866B]" aria-hidden="true" />
               <span>POIs{filteredPois.length > 0 ? ` (${filteredPois.length})` : ''}</span>
             </Button>
             <Button
-              variant={clickMode === 'report_hazard' ? 'default' : 'ghost'}
+              variant={clickMode === 'report_hazard' ? 'primary' : 'ghost'}
               size="sm"
               disabled={city === 'global'}
               onClick={() => {
                 setOpenDrawer('none');
                 onChangeClickMode(clickMode === 'report_hazard' ? 'none' : 'report_hazard');
               }}
-              className="h-7 px-2 text-xs"
+              className="h-8 px-2.5 text-xs"
             >
-              <Flag className="h-3.5 w-3.5 text-amber-400" />
-              <span className="hidden sm:inline">Report Issue</span>
+              <Flag className="h-3.5 w-3.5 text-[#D18A38]" aria-hidden="true" />
+              <span>Report Issue</span>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={fitBoundsNow} className="h-8 px-2.5 text-xs">
+              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Fit Route</span>
+            </Button>
+            <Button
+              variant={openDrawer === 'conditions' ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setOpenDrawer((d) => (d === 'conditions' ? 'none' : 'conditions'))}
+              className="relative h-8 px-2.5 text-xs"
+            >
+              <CloudSun className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+              <span>Conditions &amp; Alerts</span>
+              {hasConditionWarnings ? (
+                <span
+                  className="ml-0.5 h-2 w-2 rounded-full bg-[#D18A38]"
+                  aria-label="Active warnings"
+                />
+              ) : null}
             </Button>
           </div>
 
@@ -1200,6 +1281,7 @@ export function PlannerMap(props: PlannerMapProps) {
               onClearAll={onClearLayers}
               pm25Range={pm25Range}
               openAqStationCount={stations?.status === 'available' ? stations.stations.length : 0}
+              activeHazardCount={hazards.length}
               onClose={() => setOpenDrawer('none')}
             />
           ) : null}
@@ -1217,6 +1299,8 @@ export function PlannerMap(props: PlannerMapProps) {
               onClose={() => setOpenDrawer('none')}
             />
           ) : null}
+
+          {openDrawer === 'conditions' && conditionsContent ? conditionsContent : null}
 
           {reportDraftCoord && city !== 'global' ? (
             <HazardReportModal
@@ -1237,53 +1321,164 @@ export function PlannerMap(props: PlannerMapProps) {
           ) : null}
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-border bg-surface/90 px-3 py-1.5 text-[11px] font-medium backdrop-blur-md">
-          <Cpu className={`h-3.5 w-3.5 text-cc-accent ${loading ? 'animate-pulse' : ''}`} />
+        <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-cc-border-strong bg-surface px-3 py-1.5 text-[11px] font-medium shadow-float">
+          <Cpu className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
           <span className="font-mono tabular-nums text-foreground">
             {loading
               ? 'Computing...'
               : computeMs !== null
-                ? `${computeMs.toFixed(0)} ms · Web Worker`
+                ? `${computeMs.toFixed(0)} ms`
                 : 'Ready'}
           </span>
-          <span className="hidden text-muted-foreground sm:inline">· {activeStyleLabel}</span>
+          <span className="hidden text-muted-foreground lg:inline">· {activeStyleLabel}</span>
         </div>
       </div>
 
-      {/* Slim Map Status Banners */}
-      <div className="pointer-events-none absolute inset-x-3 top-16 z-[5] flex flex-col items-end gap-1.5">
-        {avoidHint ? (
-          <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-primary/40 bg-surface/95 px-3 py-1.5 text-xs text-foreground shadow-panel">
-            <Crosshair className="h-3.5 w-3.5 text-cc-accent" />
-            <span>{avoidHint}</span>
+      {/* Mobile Right-Edge Vertical Thumb Stack (>= 44x44px opaque buttons) */}
+      <div className="pointer-events-none absolute right-3 top-16 z-20 flex flex-col gap-2 md:hidden">
+        <button
+          type="button"
+          onClick={() => setOpenDrawer((d) => (d === 'layers' ? 'none' : 'layers'))}
+          aria-label="Toggle map layers"
+          className={`pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border shadow-float ${
+            openDrawer === 'layers' || activeLayerCount > 0
+              ? 'border-brand bg-[var(--brand-soft)] text-brand'
+              : 'border-cc-border-strong bg-surface text-foreground'
+          }`}
+        >
+          <Layers className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpenDrawer((d) => (d === 'pois' ? 'none' : 'pois'))}
+          aria-label="Toggle cycling POIs"
+          className={`pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border shadow-float ${
+            openDrawer === 'pois' || filteredPois.length > 0
+              ? 'border-brand bg-[var(--brand-soft)] text-brand'
+              : 'border-cc-border-strong bg-surface text-foreground'
+          }`}
+        >
+          <MapPin className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={fitBoundsNow}
+          aria-label="Fit route bounds"
+          className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-cc-border-strong bg-surface text-foreground shadow-float"
+        >
+          <Maximize2 className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpenDrawer((d) => (d === 'conditions' ? 'none' : 'conditions'))}
+          aria-label="Toggle conditions and alerts"
+          className={`pointer-events-auto relative flex h-11 w-11 items-center justify-center rounded-full border shadow-float ${
+            openDrawer === 'conditions'
+              ? 'border-brand bg-[var(--brand-soft)] text-brand'
+              : 'border-cc-border-strong bg-surface text-foreground'
+          }`}
+        >
+          <CloudSun className="h-5 w-5" aria-hidden="true" />
+          {hasConditionWarnings ? (
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#D18A38]" />
+          ) : null}
+        </button>
+      </div>
+
+      {/* Mobile Open Popover Container */}
+      {openDrawer !== 'none' ? (
+        <div className="pointer-events-none absolute left-3 right-16 top-16 z-30 flex flex-col items-start md:hidden">
+          {openDrawer === 'layers' ? (
+            <LayersDrawer
+              layers={layers}
+              onToggleLayer={onToggleLayer}
+              onClearAll={onClearLayers}
+              pm25Range={pm25Range}
+              openAqStationCount={stations?.status === 'available' ? stations.stations.length : 0}
+              activeHazardCount={hazards.length}
+              onClose={() => setOpenDrawer('none')}
+            />
+          ) : openDrawer === 'pois' ? (
+            <PoiPanel
+              activeGroups={poiActiveGroups}
+              onToggleGroup={onTogglePoiGroup}
+              onClearAll={onClearPoiGroups}
+              spatialFilter={poiSpatialFilter}
+              onChangeSpatialFilter={onChangePoiSpatialFilter}
+              countsByGroup={poiCountsByGroup}
+              fiveMinRadiusM={fiveMinRadiusM}
+              visibleCount={filteredPois.length}
+              onClose={() => setOpenDrawer('none')}
+            />
+          ) : conditionsContent ? (
+            conditionsContent
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Mobile Report Modal */}
+      {reportDraftCoord && city !== 'global' ? (
+        <div className="pointer-events-none absolute inset-x-3 top-16 z-30 flex justify-center md:hidden">
+          <HazardReportModal
+            cityId={city as CityId}
+            lat={reportDraftCoord.lat}
+            lng={reportDraftCoord.lng}
+            existingHazards={hazards}
+            onSubmitReport={(payload) => {
+              onCreateHazard(payload);
+              setReportDraftCoord(null);
+            }}
+            onConfirmExisting={(rid) => {
+              onConfirmHazard(rid);
+              setReportDraftCoord(null);
+            }}
+            onClose={() => setReportDraftCoord(null)}
+          />
+        </div>
+      ) : null}
+
+      {/* Single Non-Overlapping Top-Center Status Chip */}
+      {activeModeHint ? (
+        <div className="pointer-events-none absolute inset-x-3 top-16 z-20 flex justify-center md:top-14">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-brand bg-surface px-3.5 py-1.5 text-xs font-medium text-foreground shadow-float">
+            <Crosshair className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+            <span>{activeModeHint}</span>
             <button
               type="button"
-              onClick={() => onChangeClickMode('none')}
-              className="ml-1 text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                avoidFirstCornerRef.current = null;
+                setAvoidHint(null);
+                onChangeClickMode('none');
+              }}
+              className="ml-1 flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground hover:bg-subtle hover:text-foreground"
               aria-label="Cancel map mode"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
-        ) : null}
+        </div>
+      ) : null}
+
+      {/* Slim Map Status Banners */}
+      <div className="pointer-events-none absolute right-3 top-16 z-10 hidden flex-col items-end gap-1.5 md:flex">
         {styleError ? (
-          <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-amber-500/40 bg-surface/95 px-3 py-1.5 text-xs text-amber-200">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-[var(--status-warning-stroke)]/40 bg-surface px-3 py-1.5 text-xs text-[var(--status-warning-fg)] shadow-float">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{styleError}</span>
           </div>
         ) : null}
         {banners.map((b, i) => (
           <div
             key={i}
-            className={`pointer-events-auto flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs shadow-panel backdrop-blur-md ${
+            className={`pointer-events-auto flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs shadow-float ${
               b.tone === 'error'
-                ? 'border-destructive/40 bg-destructive/20 text-red-100'
+                ? 'border-[var(--status-error-stroke)]/40 bg-[var(--status-error-bg)] text-[var(--status-error-fg)]'
                 : b.tone === 'warn'
-                  ? 'border-amber-500/40 bg-surface/95 text-amber-200'
-                  : 'border-border bg-surface/95 text-foreground'
+                  ? 'border-[var(--status-warning-stroke)]/40 bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]'
+                  : 'border-border bg-surface text-foreground'
             }`}
           >
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{b.text}</span>
           </div>
         ))}
@@ -1291,100 +1486,160 @@ export function PlannerMap(props: PlannerMapProps) {
 
       {/* Floating Declarative Detail Cards (Bottom-Left) */}
       <div className="pointer-events-none absolute bottom-4 left-3 right-3 z-20 flex flex-col items-start gap-2">
-        {/* C3 Intersection Popup */}
+        {/* Clickable Segment Inspector Card */}
+        {activeSeg && selectedAlt ? (
+          <Surface variant="float" padding="sm" className="pointer-events-auto w-80 max-w-[92vw] bg-surface text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <span className="font-semibold text-foreground">
+                {activeSeg.roadName ?? activeSeg.edgeId}
+              </span>
+              <button type="button" onClick={() => setActiveSegmentIdx(null)} aria-label="Close segment inspector">
+                <X className="h-4 w-4 text-muted-foreground hover:text-foreground" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+              <span>Class: <strong className="text-foreground">{activeSeg.roadClass}</strong></span>
+              <span>Grade: <strong className="font-mono text-foreground">{activeSeg.gradePct.toFixed(1)}%</strong></span>
+              <span>
+                Surface:{' '}
+                <strong className="text-foreground">{activeSeg.surface ?? 'Unknown'}</strong>
+              </span>
+              <span>
+                Lighting:{' '}
+                <strong className="text-foreground">
+                  {activeSeg.flags.includes('unlit_at_night')
+                    ? 'Unlit at night'
+                    : activeSegThermal?.shade.isNight === true
+                      ? 'Night / dusk'
+                      : 'Mapped / Unknown'}
+                </strong>
+              </span>
+              <span>
+                Exposure factor:{' '}
+                <strong className="font-mono text-foreground">
+                  ×{activeSegPoll?.microenvironment.multiplier.toFixed(2) ?? '1.00'}
+                </strong>
+              </span>
+              <span>
+                Power:{' '}
+                <strong className="font-mono text-foreground">
+                  {activeSegEffort ? `${activeSegEffort.riderPowerWatts.toFixed(0)} W` : '—'}
+                </strong>
+              </span>
+            </div>
+            {activeSeg.flags.includes('dismount_required') ? (
+              <p className="mt-1.5 text-[11px] font-medium text-[var(--status-warning-fg)]">
+                Dismount / walking segment (~4.5 km/h).
+              </p>
+            ) : null}
+            <div className="mt-2.5 flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                className="h-7 px-2.5 text-[11px]"
+                onClick={() => onSimulateDetour(selectedAlt, activeSeg.edgeId)}
+              >
+                <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Detour / Avoid</span>
+              </Button>
+            </div>
+          </Surface>
+        ) : null}
+
+        {/* Complex Junction Popup */}
         {activeIntersection ? (
-          <div className="pointer-events-auto max-w-sm rounded-xl border border-amber-500/40 bg-surface/95 p-3.5 text-xs shadow-panel backdrop-blur-md">
+          <Surface variant="float" padding="sm" className="pointer-events-auto max-w-sm border-[var(--status-warning-stroke)]/40 bg-surface text-xs">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-foreground">Complex Junction (C3)</span>
+                <span className="font-semibold text-foreground">Complex Junction</span>
                 <Badge
                   variant={activeIntersection.severity === 'high' ? 'estimated' : 'outline'}
-                  className="px-1.5 py-0 text-[10px] capitalize"
+                  className="capitalize"
                 >
                   {activeIntersection.severity}
                 </Badge>
               </div>
               <button type="button" onClick={() => setActiveIntersection(null)} aria-label="Close">
-                <X className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
+                <X className="h-4 w-4 text-muted-foreground hover:text-foreground" aria-hidden="true" />
               </button>
             </div>
-            <div className="mt-1.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+            <div className="mt-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
               {activeIntersection.degree}-way · {activeIntersection.incomingHighway} →{' '}
               {activeIntersection.outgoingHighway} · Turn{' '}
               {activeIntersection.turnAngleDeg ?? 0}° ·{' '}
               {activeIntersection.trafficSignals ? 'Signal' : activeIntersection.crossing ? 'Crossing' : 'No signal'}
             </div>
-            <ul className="mt-1.5 space-y-0.5 text-[11px] text-amber-200/90">
+            <ul className="mt-1.5 space-y-0.5 text-[11px] text-[var(--status-warning-fg)]">
               {activeIntersection.reasons.map((r, i) => (
                 <li key={i}>• {r}</li>
               ))}
             </ul>
-          </div>
+          </Surface>
         ) : null}
 
         {/* OpenAQ Station Popup */}
         {activeStation ? (
-          <div className="pointer-events-auto max-w-sm rounded-xl border border-emerald-500/40 bg-surface/95 p-3.5 text-xs shadow-panel backdrop-blur-md">
+          <Surface variant="float" padding="sm" className="pointer-events-auto max-w-sm border-[#18866b]/40 bg-surface text-xs">
             <div className="flex items-start justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-                <Radio className="h-3.5 w-3.5 text-emerald-400" />
+                <Radio className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
                 {activeStation.name}
               </span>
               <button type="button" onClick={() => setActiveStation(null)} aria-label="Close">
-                <X className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
+                <X className="h-4 w-4 text-muted-foreground hover:text-foreground" aria-hidden="true" />
               </button>
             </div>
             <div className="mt-1.5 flex items-center gap-2">
               <ProvenanceBadge provenance="measured" source={activeStation.provider} />
               <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
-                {activeStation.pm25UgM3 !== null ? `${activeStation.pm25UgM3} µg/m³` : 'n/a'}
+                {activeStation.pm25UgM3 !== null ? `${activeStation.pm25UgM3} µg/m³` : 'Unknown'}
               </span>
             </div>
-            <p className="mt-1 text-[10px] text-muted-foreground">
+            <p className="mt-1 text-[11px] text-muted-foreground">
               {activeStation.distanceKm} km from center ·{' '}
               {activeStation.lastUpdated
                 ? new Date(activeStation.lastUpdated).toLocaleString()
-                : 'Timestamp n/a'}
+                : 'Timestamp unavailable'}
             </p>
-          </div>
+          </Surface>
         ) : null}
 
         {/* POI Popup */}
         {activePoi ? (
-          <div className="pointer-events-auto max-w-sm rounded-xl border border-border bg-surface/95 p-3 text-xs shadow-panel backdrop-blur-md">
+          <Surface variant="float" padding="sm" className="pointer-events-auto max-w-sm bg-surface text-xs">
             <div className="flex items-start justify-between gap-2">
               <span className="font-semibold text-foreground">{activePoi.name}</span>
               <button type="button" onClick={() => setActivePoi(null)} aria-label="Close">
-                <X className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
+                <X className="h-4 w-4 text-muted-foreground hover:text-foreground" aria-hidden="true" />
               </button>
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
               {activePoi.category.replaceAll('_', ' ')} · {activePoi.computedDistanceM} m away
               {activePoi.openingHours ? ` · ${activePoi.openingHours}` : ''}
             </p>
-          </div>
+          </Surface>
         ) : null}
 
-        {/* C4 Hazard Marker Popup */}
+        {/* Road Hazard Popup */}
         {activeHazard ? (
-          <div className="pointer-events-auto max-w-sm rounded-xl border border-amber-500/40 bg-surface/95 p-3.5 text-xs shadow-panel backdrop-blur-md">
+          <Surface variant="float" padding="sm" className="pointer-events-auto max-w-sm border-[var(--status-warning-stroke)]/40 bg-surface text-xs">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <span className="font-semibold text-foreground">{activeHazard.title}</span>
-                <Badge variant="estimated" className="px-1.5 py-0 text-[10px] capitalize">
+                <Badge variant="estimated" className="capitalize">
                   {activeHazard.verificationStatus.replaceAll('_', ' ')}
                 </Badge>
               </div>
               <button type="button" onClick={() => setActiveHazard(null)} aria-label="Close">
-                <X className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
+                <X className="h-4 w-4 text-muted-foreground hover:text-foreground" aria-hidden="true" />
               </button>
             </div>
             {activeHazard.description ? (
               <p className="mt-1 text-[11px] text-muted-foreground">{activeHazard.description}</p>
             ) : null}
-            <p className="mt-1 text-[10px] text-muted-foreground">
+            <p className="mt-1 text-[11px] text-muted-foreground">
               Severity: {activeHazard.severity} · Expires{' '}
-              {new Date(activeHazard.expiresAt).toLocaleDateString()} · Saved locally in browser
+              {new Date(activeHazard.expiresAt).toLocaleDateString()} · Saved locally
             </p>
             <div className="mt-2.5 flex items-center gap-2">
               <Button
@@ -1393,31 +1648,31 @@ export function PlannerMap(props: PlannerMapProps) {
                 className="h-7 px-2.5 text-[11px]"
                 onClick={() => onConfirmHazard(activeHazard.id)}
               >
-                <ThumbsUp className="h-3 w-3" />
+                <ThumbsUp className="h-3 w-3" aria-hidden="true" />
                 <span>Confirm ({activeHazard.upvotes})</span>
               </Button>
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-7 px-2 text-[11px] text-red-300 hover:text-red-200"
+                className="h-7 px-2 text-[11px] text-[var(--status-error-fg)]"
                 onClick={() => {
                   onDeleteHazard(activeHazard.id);
                   setActiveHazard(null);
                 }}
               >
-                <Trash2 className="h-3 w-3" />
+                <Trash2 className="h-3 w-3" aria-hidden="true" />
                 <span>Delete</span>
               </Button>
             </div>
-          </div>
+          </Surface>
         ) : null}
 
         {/* Worst-Segment & Smart Detour Card */}
         {worstPopupOpen && selectedAlt?.problematicSegment ? (
-          <div className="pointer-events-auto max-w-sm rounded-xl border border-amber-500/40 bg-surface/95 p-3.5 text-xs shadow-panel backdrop-blur-md">
+          <Surface variant="float" padding="sm" className="pointer-events-auto max-w-sm border-[var(--status-warning-stroke)]/40 bg-surface text-xs">
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-1.5 font-semibold text-amber-300">
-                <ShieldAlert className="h-4 w-4" />
+              <div className="flex items-center gap-1.5 font-semibold text-[var(--status-warning-fg)]">
+                <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                 <span>Worst Segment ({selectedAlt.problematicSegment.category})</span>
               </div>
               <button
@@ -1426,7 +1681,7 @@ export function PlannerMap(props: PlannerMapProps) {
                 className="text-muted-foreground hover:text-foreground"
                 aria-label="Close worst segment card"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <p className="mt-1.5 text-muted-foreground">
@@ -1437,13 +1692,13 @@ export function PlannerMap(props: PlannerMapProps) {
             </p>
 
             {detour && detour.avoidedEdgeId === selectedAlt.problematicSegment.edgeId ? (
-              <div className="mt-2.5 space-y-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-2.5 text-[11px]">
+              <div className="mt-2.5 space-y-2 rounded-md border border-[var(--status-error-stroke)]/40 bg-[var(--status-error-bg)] p-2.5 text-[11px]">
                 <p className="text-foreground">{detour.note}</p>
                 {detour.feasible ? (
                   <div className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
-                      variant="default"
+                      variant="primary"
                       className="h-7 px-2.5 text-[11px]"
                       onClick={() => {
                         onApplyAvoidAroundEdge(
@@ -1453,7 +1708,7 @@ export function PlannerMap(props: PlannerMapProps) {
                         setWorstPopupOpen(false);
                       }}
                     >
-                      Apply as Avoid Zone
+                      Apply as Avoid Area
                     </Button>
                     <Button
                       size="sm"
@@ -1476,12 +1731,12 @@ export function PlannerMap(props: PlannerMapProps) {
                     onSimulateDetour(selectedAlt, selectedAlt.problematicSegment!.edgeId)
                   }
                 >
-                  <GitBranch className="h-3 w-3" />
+                  <GitBranch className="h-3 w-3" aria-hidden="true" />
                   <span>Simulate Detour</span>
                 </Button>
               </div>
             )}
-          </div>
+          </Surface>
         ) : null}
       </div>
     </div>

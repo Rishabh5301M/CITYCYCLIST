@@ -61,8 +61,17 @@ import { AnalyticsDrawer, type AnalyticsTab } from './analytics-drawer';
 import { AssistantDrawer } from '@/components/ai/assistant-drawer';
 import type { AssistantToolAction } from '@/lib/ai/assistant';
 import { ContextPanel } from './context-panel';
+import { JourneyBar } from './journey-bar';
+import {
+  MobilePlannerSheet,
+  type MobileSheetTab,
+  type SheetSnap,
+} from './mobile-planner-sheet';
 import type { MapClickMode } from './planner-map';
 import { PlannerSidebar, type SidebarTab } from './planner-sidebar';
+import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/surface';
+import { ArrowUpDown, Search, X } from 'lucide-react';
 
 const PlannerMap = dynamic(
   () => import('./planner-map').then((m) => m.PlannerMap),
@@ -84,7 +93,10 @@ export function PlannerWorkspace() {
     parsePlannerSearchParams(searchParams),
   );
   const [sidebarTab, setSidebarTab] = React.useState<SidebarTab>('routes');
-  const [mobileSheet, setMobileSheet] = React.useState<'controls' | 'routes' | 'context'>('routes');
+  const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
+  const [mobileSheetSnap, setMobileSheetSnap] = React.useState<SheetSnap>('peek');
+  const [mobileSheetTab, setMobileSheetTab] = React.useState<MobileSheetTab>('routes');
+  const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
   const [clickMode, setClickMode] = React.useState<MapClickMode>('none');
   const [showSharedSegments, setShowSharedSegments] = React.useState(false);
   const [avoidZones, setAvoidZones] = React.useState<AvoidZone[]>([]);
@@ -198,7 +210,7 @@ export function PlannerWorkspace() {
     setSavedDestinations(listSavedDestinations(state.city));
   }, [state.city]);
 
-  // Load persisted active C4 hazards whenever city changes
+  // Load persisted active road hazards whenever city changes
   React.useEffect(() => {
     let active = true;
     if (state.city === 'global') {
@@ -874,9 +886,9 @@ export function PlannerWorkspace() {
 
   const compareHref = `/compare?${serializePlannerStateToQuery(state)}`;
 
-  const renderSidebar = (hideInnerTabs: boolean) => (
+  const renderSidebar = (hideInnerTabs: boolean, forcedTab?: SidebarTab) => (
     <PlannerSidebar
-      activeTab={sidebarTab}
+      activeTab={forcedTab ?? sidebarTab}
       onChangeTab={setSidebarTab}
       state={state}
       onChangeCity={handleCityChange}
@@ -896,19 +908,6 @@ export function PlannerWorkspace() {
       shiftDeltaNotice={shiftDeltaNotice}
       departureLabels={departureLabels}
       savedDestinations={savedDestinations}
-      onQuickSaveRoute={handleQuickSaveRoute}
-      hideInnerTabs={hideInnerTabs}
-    />
-  );
-
-  const contextNode = (
-    <ContextPanel
-      city={state.city}
-      selectedAlt={selectedAlt}
-      envCurrent={envInfo.current}
-      envProv={envInfo.provenance}
-      envFetchedAt={envInfo.fetchedAt}
-      stations={envInfo.stations}
       compareHref={compareHref}
       onCompareClick={handleCompareClick}
       onSaveJourney={() => void handleSaveJourney()}
@@ -918,19 +917,101 @@ export function PlannerWorkspace() {
       onExportReport={handleExportReport}
       savedNotice={savedNotice}
       copiedNotice={copiedNotice}
+      hideInnerTabs={hideInnerTabs}
     />
   );
 
-  return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 p-3 sm:p-4">
-      <div
-        className={`grid gap-3 lg:grid-cols-[360px_minmax(0,1fr)_292px] ${
-          drawerExpanded ? 'lg:h-[calc(100vh-25rem)] lg:min-h-[430px]' : 'lg:h-[calc(100vh-9.5rem)] lg:min-h-[540px]'
-        }`}
-      >
-        <div className="hidden min-h-0 lg:block">{renderSidebar(false)}</div>
+  const hasConditionWarnings = Boolean(
+    selectedAlt?.thermalSummary.alerts.length ||
+      selectedAlt?.effortSummary.surfaceConfidence?.warning ||
+      (selectedAlt && selectedAlt.safetySummary.avgCompletenessRatio < 0.7) ||
+      (selectedAlt?.safetySummary.dismountCount ?? 0) > 0 ||
+      envInfo.provenance === 'cached' ||
+      envInfo.provenance === 'unknown',
+  );
 
-        <div className="min-h-[58svh] min-w-0 lg:h-full">
+  const cautionSummary = React.useMemo(() => {
+    const parts: string[] = [];
+    if (selectedAlt?.effortSummary.surfaceConfidence?.warning) {
+      parts.push(
+        `${selectedAlt.effortSummary.surfaceConfidence.unknownSurfacePct.toFixed(0)}% untagged surface`,
+      );
+    }
+    if ((selectedAlt?.safetySummary.dismountCount ?? 0) > 0) {
+      parts.push(`${selectedAlt?.safetySummary.dismountCount} dismount segment(s)`);
+    }
+    if (selectedAlt && selectedAlt.thermalSummary.alerts.length > 0) {
+      parts.push(selectedAlt.thermalSummary.alerts[0]!.title);
+    }
+    if (envInfo.provenance === 'unknown') {
+      parts.push('Live weather/AQ unknown');
+    } else if (envInfo.provenance === 'cached') {
+      parts.push('Cached env snapshot');
+    }
+    return parts.length > 0 ? parts.join(' · ') : null;
+  }, [selectedAlt, envInfo.provenance]);
+
+  const contextNode = (
+    <ContextPanel
+      city={state.city}
+      selectedAlt={selectedAlt}
+      envCurrent={envInfo.current}
+      envProv={envInfo.provenance}
+      envFetchedAt={envInfo.fetchedAt}
+      stations={envInfo.stations}
+    />
+  );
+
+  const resizeSignal = (sidebarCollapsed ? 1 : 0) * 10 + (drawerExpanded ? 1 : 0);
+
+  return (
+    <div className="flex h-[calc(100dvh-3.5rem-4rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-canvas md:h-[calc(100dvh-3.5rem)]">
+      {/* Compact Desktop Journey Bar */}
+      <JourneyBar
+        state={state}
+        sidebarCollapsed={sidebarCollapsed}
+        onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
+        onUpdateState={(patch) => setState((prev) => ({ ...prev, ...patch }))}
+        onChangeCity={handleCityChange}
+        onSelectProfile={handleSelectProfile}
+        routeCount={suite?.alternatives.length ?? 0}
+        compareHref={compareHref}
+        onCompareClick={handleCompareClick}
+        envIsLive={envInfo.provenance === 'modelled' || envInfo.provenance === 'measured'}
+        onOpenAssistant={() => {
+          const btn = document.querySelector<HTMLButtonElement>(
+            '[aria-label="Open CityCyclist AI Assistant"]',
+          );
+          btn?.click();
+        }}
+      />
+
+      {/* Main Split: Collapsible Left Sidebar + Full-Bleed Dominant Single MapLibre Canvas */}
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {!sidebarCollapsed ? (
+          <div className="hidden h-full w-[320px] shrink-0 md:block xl:w-[360px]">
+            {renderSidebar(false)}
+          </div>
+        ) : null}
+
+        <div className="relative min-w-0 flex-1">
+          {/* Mobile Compact Top Search Pill */}
+          <div className="pointer-events-none absolute inset-x-3 top-3 z-20 md:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen(true)}
+              className="pointer-events-auto flex min-h-[44px] w-full items-center justify-between gap-2 rounded-full border border-cc-border-strong bg-surface px-4 text-left text-xs shadow-float"
+            >
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <Search className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                <span className="truncate font-medium text-foreground">
+                  {state.from.label} → {state.mode === 'loop' ? `${state.loopKm}km Loop` : state.to.label}
+                </span>
+              </span>
+              <span className="shrink-0 text-[11px] font-medium text-brand">Edit</span>
+            </button>
+          </div>
+
           <PlannerMap
             city={state.city}
             fixture={activeFixture}
@@ -995,13 +1076,14 @@ export function PlannerWorkspace() {
             fiveMinRadiusM={fiveMinRadiusM}
             hoverCursorPoint={hoverCursorPoint}
             replayState={replayState}
+            resizeSignal={resizeSignal}
+            conditionsContent={contextNode}
+            hasConditionWarnings={hasConditionWarnings}
           />
         </div>
-
-        <div className="hidden min-h-0 lg:block">{contextNode}</div>
       </div>
 
-      {/* Expandable Bottom Analytics & Environmental Route Replay Drawer */}
+      {/* Desktop Collapsible Bottom Analytics Drawer */}
       <AnalyticsDrawer
         selectedAlt={selectedAlt}
         expanded={drawerExpanded}
@@ -1010,42 +1092,142 @@ export function PlannerWorkspace() {
         onChangeTab={setAnalyticsTab}
         onHoverPoint={setHoverCursorPoint}
         onReplayStateChange={setReplayState}
+        activeHazardCount={hazards.length}
       />
 
-      {/* Mobile / Tablet Single-Row Sheet Switcher (no duplicate inner tab strip) */}
-      <div className="space-y-3 lg:hidden">
-        <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-surface p-1">
-          {(
-            [
-              { id: 'controls', label: 'Controls' },
-              { id: 'routes', label: `Routes (${suite?.alternatives.length ?? 0})` },
-              { id: 'context', label: 'Weather & Data' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setMobileSheet(tab.id);
-                if (tab.id === 'controls') setSidebarTab('route');
-                if (tab.id === 'routes') setSidebarTab('routes');
-              }}
-              className={`rounded-lg py-2 text-xs font-medium transition-colors ${
-                mobileSheet === tab.id
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-        <div className="max-h-[70vh] overflow-y-auto">
-          {mobileSheet === 'context' ? contextNode : renderSidebar(true)}
-        </div>
-      </div>
+      {/* Mobile 3-Snap Draggable Bottom Sheet + Your ride Pre-Ride Review */}
+      <MobilePlannerSheet
+        city={state.city}
+        originLabel={state.from.label}
+        destLabel={state.mode === 'loop' ? `${state.loopKm}km Loop` : state.to.label}
+        snap={mobileSheetSnap}
+        onChangeSnap={setMobileSheetSnap}
+        tab={mobileSheetTab}
+        onChangeTab={setMobileSheetTab}
+        alternatives={suite?.alternatives ?? []}
+        selectedAlt={selectedAlt}
+        onSelectRoute={(rid) => setState((prev) => ({ ...prev, selectedRouteId: rid }))}
+        envProv={envInfo.provenance}
+        hasCaution={hasConditionWarnings}
+        cautionSummary={cautionSummary}
+        compareHref={compareHref}
+        onCompareClick={handleCompareClick}
+        onSaveJourney={() => void handleSaveJourney()}
+        onCopyShareLink={() => void handleCopyShareLink()}
+        onExportGpx={handleExportGpx}
+        onExportGeoJson={handleExportGeoJson}
+        onExportReport={handleExportReport}
+        onStartAvoidArea={() => {
+          setMobileSheetSnap('peek');
+          setClickMode('avoid_rect');
+        }}
+        onStartReportIssue={() => {
+          setMobileSheetSnap('peek');
+          setClickMode('report_hazard');
+        }}
+        copiedNotice={copiedNotice}
+        preferencesContent={renderSidebar(true, 'preferences')}
+      />
 
-      {/* Grounded AI Assistant Slide-Over Drawer */}
+      {/* Mobile Full-Width Search Modal */}
+      {mobileSearchOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 p-3 pt-16 md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit journey"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileSearchOpen(false);
+          }}
+        >
+          <Surface variant="float" padding="md" className="w-full max-w-md space-y-3 bg-surface">
+            <div className="flex items-center justify-between border-b border-border pb-2">
+              <span className="text-sm font-semibold text-foreground">Edit Journey</span>
+              <button
+                type="button"
+                onClick={() => setMobileSearchOpen(false)}
+                aria-label="Close search modal"
+                className="flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-subtle hover:text-foreground"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(['delhi', 'san-francisco', 'bengaluru'] as const).map((cid) => (
+                <button
+                  key={cid}
+                  type="button"
+                  onClick={() => {
+                    handleCityChange(cid);
+                    setMobileSearchOpen(false);
+                  }}
+                  className={`min-h-[38px] rounded-full border px-3 text-xs font-medium ${
+                    state.city === cid
+                      ? 'border-brand bg-[var(--brand-soft)] text-brand'
+                      : 'border-border bg-subtle text-foreground'
+                  }`}
+                >
+                  {CITIES[cid].name}
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center justify-between rounded-md border border-border bg-subtle px-3 py-2.5">
+                <span className="truncate font-medium text-foreground">{state.from.label}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileSearchOpen(false);
+                    setClickMode('origin');
+                  }}
+                  className="shrink-0 text-[11px] font-medium text-brand"
+                >
+                  Pick on map
+                </button>
+              </div>
+              <div className="flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="touch"
+                  onClick={() => setState((prev) => ({ ...prev, from: prev.to, to: prev.from, preset: false }))}
+                  className="h-11 px-4"
+                >
+                  <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
+                  <span>Swap</span>
+                </Button>
+              </div>
+              <div className="flex items-center justify-between rounded-md border border-border bg-subtle px-3 py-2.5">
+                <span className="truncate font-medium text-foreground">{state.to.label}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileSearchOpen(false);
+                    setClickMode('destination');
+                  }}
+                  className="shrink-0 text-[11px] font-medium text-brand"
+                >
+                  Pick on map
+                </button>
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              variant="primary"
+              size="touch"
+              className="w-full"
+              onClick={() => setMobileSearchOpen(false)}
+            >
+              Done
+            </Button>
+          </Surface>
+        </div>
+      ) : null}
+
+      {/* Grounded AI Assistant Slide-Over Drawer (kept intact for Prompt 8 restyle) */}
       <AssistantDrawer
         page="planner"
         city={state.city}
@@ -1086,7 +1268,7 @@ export function PlannerWorkspace() {
                 : {}),
               ...(action.avoidStairs !== undefined ? { avoidStairs: action.avoidStairs } : {}),
             }));
-            setSidebarTab('tune');
+            setSidebarTab('preferences');
           } else if (action.tool === 'explain_route_comparison' && action.focusRouteId) {
             setState((prev) => ({ ...prev, selectedRouteId: action.focusRouteId }));
           } else if (action.tool === 'recommend_departure_window' && action.recommendedHourOffset !== null) {

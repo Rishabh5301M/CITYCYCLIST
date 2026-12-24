@@ -50,21 +50,21 @@ export interface LayerMeta {
 }
 
 export const MAP_LAYER_META: LayerMeta[] = [
-  { id: 'cycleways', group: 'infra', label: 'Dedicated cycleways', dotColor: '#00E5FF' },
-  { id: 'shared_paths', group: 'infra', label: 'Shared cycle / ped paths', dotColor: '#2DD4BF' },
-  { id: 'major_roads', group: 'infra', label: 'Major roads', dotColor: '#F97316' },
-  { id: 'residential', group: 'infra', label: 'Residential streets', dotColor: '#94A3B8' },
-  { id: 'high_speed', group: 'infra', label: 'High-speed roads (≥50 km/h)', dotColor: '#EF4444' },
-  { id: 'complex_intersections', group: 'infra', label: 'Complex intersections (C3)', dotColor: '#F59E0B' },
-  { id: 'steep_sections', group: 'infra', label: 'Steep sections (>5% / >8%)', dotColor: '#EC4899' },
-  { id: 'poor_surface', group: 'infra', label: 'Poor or unknown surfaces', dotColor: '#A16207' },
-  { id: 'street_lighting', group: 'infra', label: 'Street lighting (lit / unlit)', dotColor: '#FACC15' },
-  { id: 'restricted_stairs', group: 'infra', label: 'Restricted / stairs', dotColor: '#DC2626' },
-  { id: 'unmapped_infra', group: 'infra', label: 'Unmapped / uncertain infra', dotColor: '#64748B' },
-  { id: 'route_pm25', group: 'env', label: 'Route PM2.5 segments', dotColor: '#22C55E', note: 'Adaptive route scale' },
-  { id: 'route_shade', group: 'env', label: 'Shade estimation overlay', dotColor: '#14B8A6', note: 'Low-conf. OSM proxy' },
-  { id: 'route_heat_hotspots', group: 'env', label: 'Heat hotspot segments', dotColor: '#FB923C' },
-  { id: 'openaq_stations', group: 'env', label: 'OpenAQ monitoring stations', dotColor: '#10B981', note: 'Measured sensors' },
+  { id: 'cycleways', group: 'infra', label: 'Dedicated cycleways', dotColor: '#0F766E' },
+  { id: 'shared_paths', group: 'infra', label: 'Shared cycle / ped paths', dotColor: '#18866B' },
+  { id: 'major_roads', group: 'infra', label: 'Major roads', dotColor: '#D18A38' },
+  { id: 'residential', group: 'infra', label: 'Residential streets', dotColor: '#596A63' },
+  { id: 'high_speed', group: 'infra', label: 'High-speed roads (≥50 km/h)', dotColor: '#C65F57' },
+  { id: 'complex_intersections', group: 'infra', label: 'Complex intersections', dotColor: '#C38A35' },
+  { id: 'steep_sections', group: 'infra', label: 'Steep sections (>5% / >8%)', dotColor: '#7967B8' },
+  { id: 'poor_surface', group: 'infra', label: 'Poor or unknown surfaces', dotColor: '#8F5E0E' },
+  { id: 'street_lighting', group: 'infra', label: 'Street lighting (lit / unlit)', dotColor: '#D18A38' },
+  { id: 'restricted_stairs', group: 'infra', label: 'Restricted / stairs', dotColor: '#9C3A33' },
+  { id: 'unmapped_infra', group: 'infra', label: 'Unmapped / uncertain infra', dotColor: '#5B6561' },
+  { id: 'route_pm25', group: 'env', label: 'Route PM₂.₅ segments', dotColor: '#18866B', note: 'Adaptive route scale' },
+  { id: 'route_shade', group: 'env', label: 'Shade estimation overlay', dotColor: '#0F766E', note: 'Low-conf. OSM proxy' },
+  { id: 'route_heat_hotspots', group: 'env', label: 'Heat hotspot segments', dotColor: '#D18A38' },
+  { id: 'openaq_stations', group: 'env', label: 'OpenAQ monitoring stations', dotColor: '#18866B', note: 'Measured sensors' },
 ];
 
 const ROUGH_SURFACES = new Set([
@@ -130,7 +130,7 @@ export function buildCityOverlayGeoJson(
       color = '#DC2626';
       width = 3.2;
     } else if (layers.cycleways && (hw === 'cycleway' || cw.includes('track') || cw.includes('lane'))) {
-      color = cw.includes('track') || hw === 'cycleway' ? '#00E5FF' : '#22C55E';
+      color = cw.includes('track') || hw === 'cycleway' ? '#0F766E' : '#18866B';
       width = 3.2;
     } else if (layers.high_speed && ((e.maxspeedKph ?? 0) >= 50 || hw === 'trunk' || hw === 'motorway')) {
       color = '#EF4444';
