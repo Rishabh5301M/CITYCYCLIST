@@ -301,7 +301,7 @@ export function JourneyComposer() {
 
   return (
     <div className="space-y-4">
-      <Surface variant="float" padding="md" className="bg-surface">
+      <div className="glass-card p-4 sm:p-5">
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="flex flex-col gap-2.5 lg:flex-row lg:items-end">
             <PlaceField
@@ -310,7 +310,7 @@ export function JourneyComposer() {
               placeholder="Search start street or landmark..."
               value={originText}
               selected={originPlace}
-              icon={<Navigation className="h-4 w-4 text-brand" aria-hidden="true" />}
+              icon={<Navigation className="h-4 w-4 text-sky-accent" aria-hidden="true" />}
               onTextChange={(t) => {
                 setOriginText(t);
                 setOriginPlace(null);
@@ -377,7 +377,7 @@ export function JourneyComposer() {
               </select>
             </div>
 
-            <Button type="submit" variant="primary" size="touch" className="w-full lg:w-auto lg:px-6">
+            <Button type="submit" variant="primary" size="touch" className="w-full rounded-xl lg:w-auto lg:px-6">
               <span>Plan Journey</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -389,23 +389,24 @@ export function JourneyComposer() {
             </p>
           ) : null}
         </form>
-      </Surface>
+      </div>
 
       {/* 3 Compact Demo City Shortcuts */}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
         <span className="text-muted-foreground">Quick demos:</span>
         {DEMO_PILLS.map((pill) => (
           <Link
             key={pill.id}
             href={`/planner?city=${pill.id}&preset=true`}
-            className="inline-flex min-h-[34px] items-center rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-cc-border-strong hover:bg-subtle"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-border bg-surface-solid px-3.5 py-1 text-xs font-medium text-foreground shadow-sm transition-colors hover:border-cc-border-strong hover:bg-subtle"
           >
-            {pill.label}
+            <MapPin className="h-3.5 w-3.5 text-sky-accent" aria-hidden="true" />
+            <span>{pill.label}</span>
           </Link>
         ))}
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-center text-xs text-muted-foreground">
         OpenStreetMap · Open-Meteo CAMS · OpenAQ v3 · Open source
       </p>
     </div>

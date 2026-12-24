@@ -28,8 +28,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [openMenu, setOpenMenu] = React.useState<DropdownId>(null);
   const [mobileMoreOpen, setMobileMoreOpen] = React.useState(false);
   const [helpOpen, setHelpOpen] = React.useState(false);
+  const [scrolled, setScrolled] = React.useState(false);
   const navRef = React.useRef<HTMLElement>(null);
 
+  const isHome = pathname === '/';
   const isPlanner = pathname === '/planner' || pathname.startsWith('/planner/');
   const isCompare = pathname === '/compare' || pathname.startsWith('/compare/');
   const isExplore =
@@ -43,6 +45,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith('/methodology/') ||
     pathname === '/diagnostics' ||
     pathname.startsWith('/diagnostics/');
+
+  const overHero = isHome && !scrolled;
+
+  React.useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [pathname]);
 
   React.useEffect(() => {
     setOpenMenu(null);
@@ -83,23 +94,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           Skip to main content
         </a>
 
-        {/* Sticky Top Header (Desktop + Slim Mobile Top Bar) */}
-        <header className="glass-nav sticky top-0 z-40 border-b border-border">
+        {/* Header: floating rounded frosted pill over `/` hero, sticky frosted bar when scrolled or on inner pages */}
+        <header
+          className={cn(
+            'z-40 transition-all duration-200',
+            isHome
+              ? 'fixed inset-x-0 top-0'
+              : 'glass-nav sticky top-0 border-b border-border',
+            isHome && scrolled && 'glass-nav border-b border-border',
+          )}
+        >
           <div
             className={cn(
-              'mx-auto flex items-center justify-between gap-4',
+              'mx-auto flex items-center justify-between gap-4 transition-all duration-200',
               isPlanner
                 ? 'h-14 w-full px-4'
-                : 'h-14 max-w-[1440px] px-4 md:h-16 lg:px-6',
+                : overHero
+                  ? 'h-14 max-w-[1200px] px-4 md:mt-3 md:h-[60px] md:rounded-2xl md:border md:border-white/25 md:bg-white/15 md:px-5 md:backdrop-blur-md md:dark:border-white/10 md:dark:bg-[#0F1614]/75'
+                  : 'h-14 max-w-[1440px] px-4 md:h-16 lg:px-6',
             )}
           >
             <Link
               href="/"
-              className="flex shrink-0 items-center gap-2.5 text-sm font-semibold tracking-tight text-foreground transition-opacity hover:opacity-90"
+              className={cn(
+                'flex shrink-0 items-center gap-2.5 text-sm font-semibold tracking-tight transition-opacity hover:opacity-90',
+                overHero ? 'text-white' : 'text-foreground',
+              )}
             >
               <BrandLogo />
               <span className="font-display text-base">
-                City<span className="text-sky-accent">Cyclist</span>
+                City
+                <span className={overHero ? 'text-sky-100' : 'text-sky-accent'}>
+                  Cyclist
+                </span>
               </span>
             </Link>
 
@@ -114,9 +141,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-current={isPlanner ? 'page' : undefined}
                 className={cn(
                   'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                  isPlanner
-                    ? 'bg-[var(--brand-soft)] text-sky-accent'
-                    : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
+                  overHero
+                    ? isPlanner
+                      ? 'bg-white/25 text-white'
+                      : 'text-white/85 hover:bg-white/15 hover:text-white'
+                    : isPlanner
+                      ? 'bg-[var(--brand-soft)] text-sky-accent'
+                      : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
                 )}
               >
                 Plan
@@ -127,9 +158,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-current={isCompare ? 'page' : undefined}
                 className={cn(
                   'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                  isCompare
-                    ? 'bg-[var(--brand-soft)] text-sky-accent'
-                    : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
+                  overHero
+                    ? isCompare
+                      ? 'bg-white/25 text-white'
+                      : 'text-white/85 hover:bg-white/15 hover:text-white'
+                    : isCompare
+                      ? 'bg-[var(--brand-soft)] text-sky-accent'
+                      : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
                 )}
               >
                 Compare
@@ -144,9 +179,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={() => setOpenMenu((m) => (m === 'explore' ? null : 'explore'))}
                   className={cn(
                     'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                    isExplore
-                      ? 'bg-[var(--brand-soft)] text-sky-accent'
-                      : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
+                    overHero
+                      ? isExplore
+                        ? 'bg-white/25 text-white'
+                        : 'text-white/85 hover:bg-white/15 hover:text-white'
+                      : isExplore
+                        ? 'bg-[var(--brand-soft)] text-sky-accent'
+                        : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
                   )}
                 >
                   <span>Explore</span>
@@ -156,7 +195,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div
                     role="menu"
                     aria-label="Explore routes and insights"
-                    className="absolute left-0 top-full z-50 mt-2 w-48 rounded-lg border border-cc-border-strong bg-surface-popover p-1 shadow-float"
+                    className="absolute left-0 top-full z-50 mt-2 w-48 rounded-lg border border-cc-border-strong bg-surface-popover p-1 text-foreground shadow-float"
                   >
                     <Link
                       href="/environment"
@@ -195,9 +234,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-current={isSaved ? 'page' : undefined}
                 className={cn(
                   'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                  isSaved
-                    ? 'bg-[var(--brand-soft)] text-sky-accent'
-                    : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
+                  overHero
+                    ? isSaved
+                      ? 'bg-white/25 text-white'
+                      : 'text-white/85 hover:bg-white/15 hover:text-white'
+                    : isSaved
+                      ? 'bg-[var(--brand-soft)] text-sky-accent'
+                      : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
                 )}
               >
                 Saved
@@ -212,9 +255,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={() => setOpenMenu((m) => (m === 'more' ? null : 'more'))}
                   className={cn(
                     'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                    isMoreActive
-                      ? 'bg-[var(--brand-soft)] text-sky-accent'
-                      : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
+                    overHero
+                      ? isMoreActive
+                        ? 'bg-white/25 text-white'
+                        : 'text-white/85 hover:bg-white/15 hover:text-white'
+                      : isMoreActive
+                        ? 'bg-[var(--brand-soft)] text-sky-accent'
+                        : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
                   )}
                 >
                   <span>More</span>
@@ -224,7 +271,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div
                     role="menu"
                     aria-label="Additional tools and documentation"
-                    className="absolute right-0 top-full z-50 mt-2 w-52 rounded-lg border border-cc-border-strong bg-surface-popover p-1 shadow-float"
+                    className="absolute right-0 top-full z-50 mt-2 w-52 rounded-lg border border-cc-border-strong bg-surface-popover p-1 text-foreground shadow-float"
                   >
                     <Link
                       href="/methodology"
@@ -302,23 +349,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={openHelp}
                 aria-label="Open help guide"
                 title="Help & Quick Guide"
-                className="h-11 w-11 p-0 md:hidden"
+                className={cn(
+                  'h-11 w-11 p-0 md:hidden',
+                  overHero && 'text-white hover:bg-white/15 hover:text-white',
+                )}
               >
                 <HelpCircle className="h-5 w-5" aria-hidden="true" />
               </Button>
-              <div className="md:hidden">
+              <div
+                className={cn(
+                  'md:hidden',
+                  overHero &&
+                    '[&_button]:border-white/30 [&_button]:bg-white/15 [&_button]:text-white [&_button]:hover:bg-white/25',
+                )}
+              >
                 <ThemeToggle size="touch" />
               </div>
-              <div className="hidden md:block">
+              <div
+                className={cn(
+                  'hidden md:block',
+                  overHero &&
+                    '[&_button]:rounded-full [&_button]:border-white/30 [&_button]:bg-white/15 [&_button]:text-white [&_button]:hover:bg-white/25',
+                )}
+              >
                 <ThemeToggle size="icon" />
               </div>
               {!isPlanner ? (
-                <Button asChild size="sm" className="hidden rounded-full px-4 md:inline-flex">
-                  <Link href="/planner">
+                overHero ? (
+                  <Link
+                    href="/planner"
+                    className="hidden h-9 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-[#141921] shadow-sm transition-colors hover:bg-white/90 md:inline-flex dark:bg-[#0D9488] dark:text-[#F0FDF9] dark:hover:bg-[#0F766E]"
+                  >
                     <span>Open Planner</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
-                </Button>
+                ) : (
+                  <Button asChild size="sm" className="hidden rounded-full px-4 md:inline-flex">
+                    <Link href="/planner">
+                      <span>Open Planner</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                )
               ) : null}
             </div>
           </div>
@@ -326,7 +398,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Mobile Explore Segmented Switcher (/environment & /insights) */}
           {isExplore ? (
             <div className="border-t border-border bg-subtle px-4 py-2 md:hidden">
-              <div className="grid grid-cols-2 gap-1 rounded-md border border-border bg-surface p-0.5">
+              <div className="grid grid-cols-2 gap-1 rounded-md border border-border bg-surface-solid p-0.5">
                 <Link
                   href="/environment"
                   aria-current={pathname === '/environment' ? 'page' : undefined}

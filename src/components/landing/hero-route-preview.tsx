@@ -225,11 +225,16 @@ export function HeroRoutePreview() {
   const corridor = CORRIDORS[cityId];
 
   return (
-    <Surface variant="flat" padding="none" className="overflow-hidden">
-      {/* Top Bar */}
+    <div className="overflow-hidden rounded-3xl border border-[#D7E3F0] bg-surface-solid shadow-float dark:border-border">
+      {/* Elevated Browser-Frame Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-subtle px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex rounded-md border border-border bg-surface p-0.5">
+          <div className="hidden items-center gap-1.5 sm:flex" aria-hidden="true">
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-white/20" />
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-white/20" />
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-white/20" />
+          </div>
+          <div className="flex rounded-lg border border-border bg-surface-solid p-0.5">
             {CORRIDOR_ORDER.map((id) => (
               <button
                 key={id}
@@ -420,6 +425,6 @@ export function HeroRoutePreview() {
           </div>
         </div>
       </div>
-    </Surface>
+    </div>
   );
 }

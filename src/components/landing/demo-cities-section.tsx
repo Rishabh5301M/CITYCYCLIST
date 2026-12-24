@@ -21,6 +21,7 @@ interface DemoCitySpec {
   focusLabel: string;
   summary: string;
   icon: typeof Wind;
+  pillClass: string;
 }
 
 const DEMO_CARDS: DemoCitySpec[] = [
@@ -31,6 +32,7 @@ const DEMO_CARDS: DemoCitySpec[] = [
     summary:
       'Compare exposed arterials against park-adjacent avenues using CAMS regional air quality and OpenAQ sensors.',
     icon: Wind,
+    pillClass: 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
   },
   {
     id: 'san-francisco',
@@ -39,6 +41,7 @@ const DEMO_CARDS: DemoCitySpec[] = [
     summary:
       'Balance coastal headwinds, smoothed climbing profiles, and human vs e-bike mechanical wattage across steep streets.',
     icon: Mountain,
+    pillClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300',
   },
   {
     id: 'bengaluru',
@@ -47,6 +50,7 @@ const DEMO_CARDS: DemoCitySpec[] = [
     summary:
       'Contrast dedicated cycleways and calm park corridors against complex junctions and missing street-lighting tags.',
     icon: Shield,
+    pillClass: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
   },
 ];
 
@@ -127,15 +131,15 @@ export function DemoCitiesSection() {
             : item.envProv;
 
         return (
-          <Surface key={spec.id} variant="flat" padding="lg" className="flex flex-col justify-between gap-5">
+          <div key={spec.id} className="glass-card flex flex-col justify-between gap-5 rounded-2xl p-5">
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-medium text-brand">
-                    <Icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${spec.pillClass}`}>
+                    <Icon className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
                     <span>{spec.focusLabel}</span>
-                  </div>
-                  <h3 className="mt-1.5 text-base font-semibold text-foreground">{city.name}</h3>
+                  </span>
+                  <h3 className="mt-2 font-display text-base font-semibold text-foreground">{city.name}</h3>
                   <p className="text-xs text-muted-foreground">{spec.corridor}</p>
                 </div>
                 <ProvenanceBadge provenance={displayProv} />
@@ -186,13 +190,13 @@ export function DemoCitiesSection() {
               )}
             </div>
 
-            <Button asChild variant="secondary" size="sm" className="w-full justify-between">
+            <Button asChild variant="secondary" size="sm" className="w-full justify-between rounded-xl">
               <Link href={`/planner?city=${spec.id}&preset=true`}>
                 <span>Launch {city.name} Demo</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </Button>
-          </Surface>
+          </div>
         );
       })}
     </div>
