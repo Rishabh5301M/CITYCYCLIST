@@ -366,25 +366,25 @@ export function DiagnosticsView({ supabaseActive }: DiagnosticsViewProps) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Surface variant="flat" padding="md">
           <div className="text-[11px] text-muted-foreground">Operational</div>
-          <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
+          <div className="mt-1 font-sans text-2xl font-semibold text-foreground tabular-nums">
             {counts.operational}
           </div>
         </Surface>
         <Surface variant="flat" padding="md">
           <div className="text-[11px] text-muted-foreground">Degraded</div>
-          <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
+          <div className="mt-1 font-sans text-2xl font-semibold text-foreground tabular-nums">
             {counts.degraded}
           </div>
         </Surface>
         <Surface variant="flat" padding="md">
           <div className="text-[11px] text-muted-foreground">Unavailable</div>
-          <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
+          <div className="mt-1 font-sans text-2xl font-semibold text-foreground tabular-nums">
             {counts.unavailable}
           </div>
         </Surface>
         <Surface variant="flat" padding="md">
           <div className="text-[11px] text-muted-foreground">Last checked</div>
-          <div className="mt-1 font-mono text-sm font-semibold text-foreground tabular-nums">
+          <div className="mt-1 font-sans text-sm font-semibold text-foreground tabular-nums">
             {lastChecked ? new Date(lastChecked).toLocaleTimeString() : 'Not run'}
           </div>
         </Surface>
@@ -415,7 +415,7 @@ export function DiagnosticsView({ supabaseActive }: DiagnosticsViewProps) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {r.latencyMs !== undefined ? (
-                    <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                    <span className="font-sans text-[11px] text-muted-foreground tabular-nums">
                       {r.latencyMs} ms
                     </span>
                   ) : null}

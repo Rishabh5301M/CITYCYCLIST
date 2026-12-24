@@ -5,6 +5,7 @@ import maplibregl, { type GeoJSONSource, type Map as MapLibreMap, type Marker } 
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   AlertTriangle,
+  Bike,
   CloudSun,
   Cpu,
   Crosshair,
@@ -52,7 +53,7 @@ import type {
   StationLookupResult,
 } from '@/types/citycyclist';
 import { HazardReportModal } from './hazard-report-modal';
-import { LayersDrawer } from './layers-drawer';
+import { LayersDrawer, type MapStyleMode } from './layers-drawer';
 import { PoiPanel } from './poi-panel';
 
 export type MapClickMode = 'none' | 'origin' | 'destination' | 'waypoint' | 'avoid_rect' | 'report_hazard';
@@ -113,6 +114,8 @@ interface PlannerMapProps {
 }
 
 const SRC_BBOX = 'cc-city-bbox';
+const SRC_CYCLOSM = 'cc-cyclosm-src';
+const LYR_CYCLOSM = 'cc-cyclosm-raster';
 const SRC_CITY_OVERLAY = 'cc-city-overlay';
 const SRC_ROUTES = 'cc-routes';
 const SRC_ROUTE_OVERLAY = 'cc-route-overlay';
@@ -270,7 +273,12 @@ export function PlannerMap(props: PlannerMapProps) {
   const avoidFirstCornerRef = React.useRef<GeoCoordinate | null>(null);
 
   const [styleError, setStyleError] = React.useState<string | null>(null);
-  const [activeStyleLabel, setActiveStyleLabel] = React.useState<string>('OpenFreeMap');
+  const [mapStyleMode, setMapStyleMode] = React.useState<MapStyleMode>(
+    isLightMode ? 'street' : 'dark',
+  );
+  const mapStyleModeRef = React.useRef<MapStyleMode>(mapStyleMode);
+  mapStyleModeRef.current = mapStyleMode;
+  const [activeStyleLabel, setActiveStyleLabel] = React.useState<string>('Liberty');
   const [worstPopupOpen, setWorstPopupOpen] = React.useState(false);
   const [avoidHint, setAvoidHint] = React.useState<string | null>(null);
 
@@ -359,6 +367,28 @@ export function PlannerMap(props: PlannerMapProps) {
     ensureSource(SRC_STATIONS);
     ensureSource(SRC_POIS);
     ensureSource(SRC_HAZARDS);
+
+    if (!map.getSource(SRC_CYCLOSM)) {
+      map.addSource(SRC_CYCLOSM, {
+        type: 'raster',
+        tiles: [...MAP_DEFAULTS.cyclosmTileUrls],
+        tileSize: 256,
+        attribution: '© CyclOSM (CC-BY-SA)',
+      });
+    }
+    if (!map.getLayer(LYR_CYCLOSM)) {
+      map.addLayer({
+        id: LYR_CYCLOSM,
+        type: 'raster',
+        source: SRC_CYCLOSM,
+        layout: {
+          visibility: mapStyleModeRef.current === 'cycle' ? 'visible' : 'none',
+        },
+        paint: {
+          'raster-opacity': 0.8,
+        },
+      });
+    }
 
     if (!map.getLayer('cc-city-bbox-line')) {
       map.addLayer({
@@ -732,7 +762,13 @@ export function PlannerMap(props: PlannerMapProps) {
 
     const initialStyle = isLightMode ? MAP_DEFAULTS.lightStyleUrl : MAP_DEFAULTS.darkStyleUrl;
     usedFallbackStyleRef.current = false;
-    setActiveStyleLabel(initialStyle.includes('openfreemap') ? 'OpenFreeMap' : 'CARTO GL');
+    setActiveStyleLabel(
+      isLightMode
+        ? mapStyleModeRef.current === 'cycle'
+          ? 'Liberty + CyclOSM'
+          : 'Liberty'
+        : 'Fiord Dark',
+    );
 
     const map = new maplibregl.Map({
       container: containerRef.current,
@@ -966,22 +1002,50 @@ export function PlannerMap(props: PlannerMapProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Theme basemap sync
+  // Theme & basemap style switcher sync
   const prevLightRef = React.useRef(isLightMode);
   React.useEffect(() => {
-    const map = mapRef.current;
-    if (!map || prevLightRef.current === isLightMode) return;
+    if (prevLightRef.current === isLightMode) return;
     prevLightRef.current = isLightMode;
-    styleReadyRef.current = false;
-    const nextStyle = usedFallbackStyleRef.current
-      ? isLightMode
-        ? MAP_DEFAULTS.fallbackLightStyleUrl
-        : MAP_DEFAULTS.fallbackDarkStyleUrl
-      : isLightMode
-        ? MAP_DEFAULTS.lightStyleUrl
-        : MAP_DEFAULTS.darkStyleUrl;
-    map.setStyle(nextStyle);
+    setMapStyleMode((prev) =>
+      isLightMode ? (prev === 'dark' ? 'street' : prev) : 'dark',
+    );
   }, [isLightMode]);
+
+  const prevAppliedBaseRef = React.useRef<'light' | 'dark'>(isLightMode ? 'light' : 'dark');
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const nextBase: 'light' | 'dark' = mapStyleMode === 'dark' ? 'dark' : 'light';
+    setActiveStyleLabel(
+      mapStyleMode === 'cycle'
+        ? 'Liberty + CyclOSM'
+        : mapStyleMode === 'dark'
+          ? 'Fiord Dark'
+          : 'Liberty',
+    );
+
+    if (prevAppliedBaseRef.current !== nextBase) {
+      prevAppliedBaseRef.current = nextBase;
+      styleReadyRef.current = false;
+      const nextStyle = usedFallbackStyleRef.current
+        ? nextBase === 'light'
+          ? MAP_DEFAULTS.fallbackLightStyleUrl
+          : MAP_DEFAULTS.fallbackDarkStyleUrl
+        : nextBase === 'light'
+          ? MAP_DEFAULTS.lightStyleUrl
+          : MAP_DEFAULTS.darkStyleUrl;
+      map.setStyle(nextStyle);
+      window.setTimeout(() => map.resize(), 120);
+    } else if (styleReadyRef.current && map.getLayer(LYR_CYCLOSM)) {
+      map.setLayoutProperty(
+        LYR_CYCLOSM,
+        'visibility',
+        mapStyleMode === 'cycle' ? 'visible' : 'none',
+      );
+    }
+  }, [mapStyleMode]);
 
   // Click mode cursor & banner hint
   React.useEffect(() => {
@@ -1258,6 +1322,19 @@ export function PlannerMap(props: PlannerMapProps) {
               <span>Fit Route</span>
             </Button>
             <Button
+              variant={mapStyleMode === 'cycle' ? 'secondary' : 'ghost'}
+              size="sm"
+              title="Toggle CyclOSM Cycle Lanes"
+              aria-label="Toggle CyclOSM cycle lanes"
+              onClick={() =>
+                setMapStyleMode((m) => (m === 'cycle' ? (isLightMode ? 'street' : 'dark') : 'cycle'))
+              }
+              className="h-8 px-2.5 text-xs"
+            >
+              <Bike className="h-3.5 w-3.5 text-[#128760]" aria-hidden="true" />
+              <span className="hidden lg:inline">CyclOSM</span>
+            </Button>
+            <Button
               variant={openDrawer === 'conditions' ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setOpenDrawer((d) => (d === 'conditions' ? 'none' : 'conditions'))}
@@ -1279,6 +1356,8 @@ export function PlannerMap(props: PlannerMapProps) {
               layers={layers}
               onToggleLayer={onToggleLayer}
               onClearAll={onClearLayers}
+              mapStyleMode={mapStyleMode}
+              onChangeMapStyleMode={setMapStyleMode}
               pm25Range={pm25Range}
               openAqStationCount={stations?.status === 'available' ? stations.stations.length : 0}
               activeHazardCount={hazards.length}
@@ -1323,7 +1402,7 @@ export function PlannerMap(props: PlannerMapProps) {
 
         <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-cc-border-strong bg-surface px-3 py-1.5 text-[11px] font-medium shadow-float">
           <Cpu className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-          <span className="font-mono tabular-nums text-foreground">
+          <span className="font-sans tabular-nums text-foreground">
             {loading
               ? 'Computing...'
               : computeMs !== null
@@ -1362,6 +1441,20 @@ export function PlannerMap(props: PlannerMapProps) {
         </button>
         <button
           type="button"
+          onClick={() =>
+            setMapStyleMode((m) => (m === 'cycle' ? (isLightMode ? 'street' : 'dark') : 'cycle'))
+          }
+          aria-label="Toggle CyclOSM cycle lanes"
+          className={`pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border shadow-float ${
+            mapStyleMode === 'cycle'
+              ? 'border-sky-accent bg-[var(--brand-soft)] text-sky-accent'
+              : 'border-cc-border-strong bg-surface-popover text-foreground'
+          }`}
+        >
+          <Bike className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
           onClick={fitBoundsNow}
           aria-label="Fit route bounds"
           className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-cc-border-strong bg-surface text-foreground shadow-float"
@@ -1393,6 +1486,8 @@ export function PlannerMap(props: PlannerMapProps) {
               layers={layers}
               onToggleLayer={onToggleLayer}
               onClearAll={onClearLayers}
+              mapStyleMode={mapStyleMode}
+              onChangeMapStyleMode={setMapStyleMode}
               pm25Range={pm25Range}
               openAqStationCount={stations?.status === 'available' ? stations.stations.length : 0}
               activeHazardCount={hazards.length}
@@ -1499,7 +1594,7 @@ export function PlannerMap(props: PlannerMapProps) {
             </div>
             <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
               <span>Class: <strong className="text-foreground">{activeSeg.roadClass}</strong></span>
-              <span>Grade: <strong className="font-mono text-foreground">{activeSeg.gradePct.toFixed(1)}%</strong></span>
+              <span>Grade: <strong className="font-sans text-foreground">{activeSeg.gradePct.toFixed(1)}%</strong></span>
               <span>
                 Surface:{' '}
                 <strong className="text-foreground">{activeSeg.surface ?? 'Unknown'}</strong>
@@ -1516,13 +1611,13 @@ export function PlannerMap(props: PlannerMapProps) {
               </span>
               <span>
                 Exposure factor:{' '}
-                <strong className="font-mono text-foreground">
+                <strong className="font-sans text-foreground">
                   ×{activeSegPoll?.microenvironment.multiplier.toFixed(2) ?? '1.00'}
                 </strong>
               </span>
               <span>
                 Power:{' '}
-                <strong className="font-mono text-foreground">
+                <strong className="font-sans text-foreground">
                   {activeSegEffort ? `${activeSegEffort.riderPowerWatts.toFixed(0)} W` : '—'}
                 </strong>
               </span>
@@ -1563,7 +1658,7 @@ export function PlannerMap(props: PlannerMapProps) {
                 <X className="h-4 w-4 text-muted-foreground hover:text-foreground" aria-hidden="true" />
               </button>
             </div>
-            <div className="mt-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+            <div className="mt-1.5 font-sans text-[11px] text-muted-foreground tabular-nums">
               {activeIntersection.degree}-way · {activeIntersection.incomingHighway} →{' '}
               {activeIntersection.outgoingHighway} · Turn{' '}
               {activeIntersection.turnAngleDeg ?? 0}° ·{' '}
@@ -1591,7 +1686,7 @@ export function PlannerMap(props: PlannerMapProps) {
             </div>
             <div className="mt-1.5 flex items-center gap-2">
               <ProvenanceBadge provenance="measured" source={activeStation.provider} />
-              <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
+              <span className="font-sans text-xs font-semibold tabular-nums text-foreground">
                 {activeStation.pm25UgM3 !== null ? `${activeStation.pm25UgM3} µg/m³` : 'Unknown'}
               </span>
             </div>

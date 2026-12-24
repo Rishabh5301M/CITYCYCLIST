@@ -93,7 +93,7 @@ export function SmartDetourPanel({
                     <div className="space-y-0.5">
                       <div className="font-medium text-foreground">{res.note}</div>
                       {res.feasible ? (
-                        <div className="font-mono tabular-nums text-muted-foreground">
+                        <div className="font-sans tabular-nums text-muted-foreground">
                           {res.deltaDurationS !== null
                             ? `${res.deltaDurationS >= 0 ? '+' : ''}${(res.deltaDurationS / 60).toFixed(1)} min`
                             : ''}{' '}

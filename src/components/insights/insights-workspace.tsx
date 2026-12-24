@@ -56,7 +56,7 @@ function StackedBar({
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
         <span className="font-medium text-foreground">{label}</span>
-        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+        <span className="font-sans text-[11px] text-muted-foreground tabular-nums">
           {segments.map((s) => `${s.name} ${s.pct}%`).join(' · ')}
         </span>
       </div>
@@ -329,7 +329,7 @@ export function InsightsWorkspace() {
                 ].map((kpi) => (
                   <Surface key={kpi.label} variant="flat" padding="md">
                     <div className="text-[11px] text-muted-foreground">{kpi.label}</div>
-                    <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
+                    <div className="mt-1 font-sans text-2xl font-semibold text-foreground tabular-nums">
                       {kpi.value}
                     </div>
                     {kpi.sub ? (
@@ -387,10 +387,10 @@ export function InsightsWorkspace() {
                         {personal.topDestinations.map((d) => (
                           <tr key={d.label}>
                             <td className="px-4 py-2.5 font-medium text-foreground">{d.label}</td>
-                            <td className="px-4 py-2.5 text-right font-mono tabular-nums text-foreground">
+                            <td className="px-4 py-2.5 text-right font-sans tabular-nums text-foreground">
                               {d.count}
                             </td>
-                            <td className="px-4 py-2.5 text-right font-mono tabular-nums text-foreground">
+                            <td className="px-4 py-2.5 text-right font-sans tabular-nums text-foreground">
                               {d.totalKm} km
                             </td>
                           </tr>
@@ -407,7 +407,7 @@ export function InsightsWorkspace() {
                         className="flex items-center justify-between gap-3 px-4 py-3 text-xs"
                       >
                         <span className="font-medium text-foreground">{d.label}</span>
-                        <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+                        <span className="shrink-0 font-sans text-[11px] text-muted-foreground tabular-nums">
                           {d.count} trips · {d.totalKm} km
                         </span>
                       </div>
@@ -437,7 +437,7 @@ export function InsightsWorkspace() {
                 <div className="text-xs text-muted-foreground">
                   Cumulative est. inhaled PM₂.₅
                 </div>
-                <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
+                <div className="mt-1 font-sans text-2xl font-semibold text-foreground tabular-nums">
                   {personal.totalInhaledDoseUg !== null
                     ? `${personal.totalInhaledDoseUg} µg`
                     : 'Unknown'}
@@ -451,7 +451,7 @@ export function InsightsWorkspace() {
                 <div className="text-xs text-muted-foreground">
                   Est. dose avoided vs arterial
                 </div>
-                <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
+                <div className="mt-1 font-sans text-2xl font-semibold text-foreground tabular-nums">
                   {personal.estimatedDoseAvoidedVsBaselineUg !== null
                     ? `~${personal.estimatedDoseAvoidedVsBaselineUg} µg`
                     : 'Unknown'}
@@ -463,7 +463,7 @@ export function InsightsWorkspace() {
 
               <Surface variant="flat" padding="md">
                 <div className="text-xs text-muted-foreground">Assumed CO₂ displaced (car)</div>
-                <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
+                <div className="mt-1 font-sans text-2xl font-semibold text-foreground tabular-nums">
                   {(personal.co2AvoidedVsCarGrams / 1000).toFixed(2)} kg
                 </div>
                 <div className="mt-1 text-[11px] text-muted-foreground">
@@ -586,7 +586,7 @@ export function InsightsWorkspace() {
                           >
                             <div className="flex items-center justify-between text-xs">
                               <span className="font-medium text-foreground">{s.cityName}</span>
-                              <span className="font-mono font-semibold text-foreground tabular-nums">
+                              <span className="font-sans font-semibold text-foreground tabular-nums">
                                 {s.readiness.overall}/100
                               </span>
                             </div>

@@ -554,7 +554,7 @@ export function RoutingParetoSandbox() {
                   <div key={key} className="space-y-1">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-muted-foreground">{label}</span>
-                      <span className="font-mono tabular-nums text-foreground">
+                      <span className="font-sans tabular-nums text-foreground">
                         {Math.round(weights[key] * 100)}%
                       </span>
                     </div>
@@ -643,24 +643,24 @@ export function RoutingParetoSandbox() {
                             </Badge>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums">
+                        <td className="px-3 py-2 text-right font-sans tabular-nums">
                           {(alt.effortSummary.totalDistanceM / 1000).toFixed(2)} km
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums">
+                        <td className="px-3 py-2 text-right font-sans tabular-nums">
                           {(alt.effortSummary.totalDurationS / 60).toFixed(1)} min
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums">
+                        <td className="px-3 py-2 text-right font-sans tabular-nums">
                           {alt.effortSummary.totalAscentM.toFixed(0)} m
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums">
+                        <td className="px-3 py-2 text-right font-sans tabular-nums">
                           {alt.pollutionSummary.inhaledDoseUg !== null
                             ? `${alt.pollutionSummary.inhaledDoseUg.toFixed(1)} µg`
                             : '—'}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums">
+                        <td className="px-3 py-2 text-right font-sans tabular-nums">
                           {alt.safetySummary.avgScore.toFixed(1)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums">
+                        <td className="px-3 py-2 text-right font-sans tabular-nums">
                           {alt.effortSummary.difficultyScore.toFixed(1)}/10
                         </td>
                       </tr>

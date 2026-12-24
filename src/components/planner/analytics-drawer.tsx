@@ -81,7 +81,7 @@ function StackedBar({
         {segments
           .filter((s) => s.pct >= 0.5)
           .map((s) => (
-            <span key={s.label} className="inline-flex items-center gap-1 font-mono tabular-nums">
+            <span key={s.label} className="inline-flex items-center gap-1 font-sans tabular-nums">
               <span
                 className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: s.color }}
@@ -268,7 +268,7 @@ export function AnalyticsDrawer({
             <span>Analytics</span>
           </button>
 
-          <div className="hidden items-center gap-3 font-mono text-[11px] tabular-nums text-muted-foreground lg:flex">
+          <div className="hidden items-center gap-3 font-sans text-[11px] tabular-nums text-muted-foreground lg:flex">
             <span className="inline-flex items-center gap-1">
               <Mountain className="h-3.5 w-3.5 text-[#7967B8]" aria-hidden="true" />
               {selectedAlt.effortSummary.totalAscentM.toFixed(0)} m
@@ -359,7 +359,7 @@ export function AnalyticsDrawer({
                 key={s}
                 type="button"
                 onClick={() => setSpeed(s)}
-                className={`rounded-sm px-1.5 py-0.5 font-mono text-[11px] ${
+                className={`rounded-sm px-1.5 py-0.5 font-sans text-[11px] ${
                   speed === s ? 'bg-brand text-brand-fg' : 'text-muted-foreground'
                 }`}
               >
@@ -381,7 +381,7 @@ export function AnalyticsDrawer({
             aria-label="Route replay progress scrubber"
           />
           {replayState ? (
-            <span className="truncate font-mono text-[11px] tabular-nums text-foreground">
+            <span className="truncate font-sans text-[11px] tabular-nums text-foreground">
               {(replayState.distanceM / 1000).toFixed(2)} km · {replayState.roadName} ·{' '}
               {replayState.riderPowerWatts.toFixed(0)} W
               {replayState.pm25UgM3 !== null ? ` · ${replayState.pm25UgM3.toFixed(1)} µg/m³` : ''}
@@ -397,7 +397,7 @@ export function AnalyticsDrawer({
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-md border border-border bg-subtle p-3">
                 <div className="text-[11px] text-muted-foreground">Distance / Time</div>
-                <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+                <div className="mt-1 font-sans text-lg font-semibold tabular-nums text-foreground">
                   {totalKm.toFixed(2)} km
                 </div>
                 <div className="text-[11px] text-muted-foreground">
@@ -406,7 +406,7 @@ export function AnalyticsDrawer({
               </div>
               <div className="rounded-md border border-border bg-subtle p-3">
                 <div className="text-[11px] text-muted-foreground">Climbing / Max Grade</div>
-                <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+                <div className="mt-1 font-sans text-lg font-semibold tabular-nums text-foreground">
                   {selectedAlt.effortSummary.totalAscentM.toFixed(0)} m
                 </div>
                 <div className="text-[11px] text-muted-foreground">
@@ -415,7 +415,7 @@ export function AnalyticsDrawer({
               </div>
               <div className="rounded-md border border-border bg-subtle p-3">
                 <div className="text-[11px] text-muted-foreground">Est. Inhaled PM₂.₅</div>
-                <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+                <div className="mt-1 font-sans text-lg font-semibold tabular-nums text-foreground">
                   {selectedAlt.pollutionSummary.inhaledDoseUg !== null
                     ? `${selectedAlt.pollutionSummary.inhaledDoseUg.toFixed(1)} µg`
                     : 'Unknown'}
@@ -429,7 +429,7 @@ export function AnalyticsDrawer({
               </div>
               <div className="rounded-md border border-border bg-subtle p-3">
                 <div className="text-[11px] text-muted-foreground">Safety Suitability</div>
-                <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+                <div className="mt-1 font-sans text-lg font-semibold tabular-nums text-foreground">
                   {selectedAlt.safetySummary.avgScore.toFixed(0)} / 100
                 </div>
                 <div className="text-[11px] text-muted-foreground">
@@ -442,7 +442,7 @@ export function AnalyticsDrawer({
           {activeTab === 'elevation' ? (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div className="flex flex-wrap gap-3 font-mono tabular-nums text-muted-foreground">
+                <div className="flex flex-wrap gap-3 font-sans tabular-nums text-muted-foreground">
                   <span>↑ <strong className="text-foreground">{selectedAlt.effortSummary.totalAscentM.toFixed(0)} m</strong></span>
                   <span>↓ <strong className="text-foreground">{selectedAlt.effortSummary.totalDescentM.toFixed(0)} m</strong></span>
                   <span>Max <strong className="text-foreground">{selectedAlt.effortSummary.maxGradePct.toFixed(1)}%</strong></span>
@@ -505,7 +505,7 @@ export function AnalyticsDrawer({
                       <ProvenanceBadge provenance="measured" source="OpenAQ" />
                     ) : null}
                   </div>
-                  <span className="font-mono tabular-nums text-muted-foreground">
+                  <span className="font-sans tabular-nums text-muted-foreground">
                     Dose:{' '}
                     <strong className="text-foreground">
                       {selectedAlt.pollutionSummary.inhaledDoseUg !== null
@@ -563,13 +563,13 @@ export function AnalyticsDrawer({
                   <div className="space-y-1 text-muted-foreground">
                     <div>
                       CAMS baseline:{' '}
-                      <strong className="font-mono text-foreground">
+                      <strong className="font-sans text-foreground">
                         {fb.baselineCamsPm25UgM3?.toFixed(1) ?? 'Unknown'} µg/m³
                       </strong>
                     </div>
                     <div>
                       Arterial / Res / Cycle / Park:{' '}
-                      <span className="font-mono text-foreground">
+                      <span className="font-sans text-foreground">
                         {fb.primaryArterialAdjustmentPct ?? 0}% / {fb.residentialAdjustmentPct ?? 0}% /{' '}
                         {fb.cyclewayAdjustmentPct ?? 0}% / {fb.parkAdjacencyAdjustmentPct ?? 0}%
                       </span>
@@ -607,7 +607,7 @@ export function AnalyticsDrawer({
           {activeTab === 'effort' ? (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div className="flex flex-wrap gap-3 font-mono tabular-nums text-muted-foreground">
+                <div className="flex flex-wrap gap-3 font-sans tabular-nums text-muted-foreground">
                   <span>Work: <strong className="text-foreground">{selectedAlt.effortSummary.totalWorkKj.toFixed(0)} kJ</strong></span>
                   <span>Energy: <strong className="text-foreground">{selectedAlt.effortSummary.energyKcal.toFixed(0)} kcal</strong></span>
                   <span>Avg: <strong className="text-foreground">{selectedAlt.effortSummary.avgRiderPowerWatts.toFixed(0)} W</strong></span>

@@ -152,7 +152,7 @@ export function DemoCitiesSection() {
                       <Thermometer className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
                       <span>Temp</span>
                     </div>
-                    <div className="mt-0.5 font-mono font-semibold tabular-nums text-foreground">
+                    <div className="mt-0.5 font-sans font-semibold tabular-nums text-foreground">
                       {cur?.temperatureC !== null && cur?.temperatureC !== undefined
                         ? `${cur.temperatureC.toFixed(0)}°C`
                         : 'Unknown'}
@@ -163,7 +163,7 @@ export function DemoCitiesSection() {
                       <Wind className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
                       <span>Wind</span>
                     </div>
-                    <div className="mt-0.5 font-mono font-semibold tabular-nums text-foreground">
+                    <div className="mt-0.5 font-sans font-semibold tabular-nums text-foreground">
                       {cur?.windSpeedKmh !== null && cur?.windSpeedKmh !== undefined
                         ? `${cur.windSpeedKmh.toFixed(0)} km/h`
                         : 'Unknown'}
@@ -174,7 +174,7 @@ export function DemoCitiesSection() {
                       <Radio className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
                       <span>PM₂.₅</span>
                     </div>
-                    <div className="mt-0.5 font-mono font-semibold tabular-nums text-foreground">
+                    <div className="mt-0.5 font-sans font-semibold tabular-nums text-foreground">
                       {nearestStation && nearestStation.pm25UgM3 !== null
                         ? `${nearestStation.pm25UgM3.toFixed(0)} µg`
                         : cur?.pm25UgM3 !== null && cur?.pm25UgM3 !== undefined

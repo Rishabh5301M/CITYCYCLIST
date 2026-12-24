@@ -330,7 +330,7 @@ export function CompareWorkspace() {
           <Surface variant="flat" padding="none" className="grid grid-cols-2 divide-y divide-border sm:grid-cols-5 sm:divide-x sm:divide-y-0">
             <div className="px-4 py-3">
               <div className="text-[11px] text-muted-foreground">Routes found</div>
-              <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+              <div className="mt-1 font-sans text-lg font-semibold tabular-nums text-foreground">
                 {alternatives.length}
                 <span className="ml-1.5 font-sans text-[11px] font-normal text-muted-foreground">
                   ({suite.paretoFrontierIds.length} Pareto)
@@ -348,7 +348,7 @@ export function CompareWorkspace() {
                 <span className="h-2 w-2 rounded-full bg-[#D18A38]" aria-hidden="true" />
                 <span>Fastest</span>
               </div>
-              <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+              <div className="mt-1 font-sans text-lg font-semibold tabular-nums text-foreground">
                 {fastestAlt ? `${(fastestAlt.effortSummary.totalDurationS / 60).toFixed(1)} min` : '—'}
               </div>
             </div>
@@ -357,7 +357,7 @@ export function CompareWorkspace() {
                 <span className="h-2 w-2 rounded-full bg-[#18866B]" aria-hidden="true" />
                 <span>Lowest Exposure</span>
               </div>
-              <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+              <div className="mt-1 font-sans text-lg font-semibold tabular-nums text-foreground">
                 {lowestExpAlt?.pollutionSummary.inhaledDoseUg !== null &&
                 lowestExpAlt?.pollutionSummary.inhaledDoseUg !== undefined
                   ? `${lowestExpAlt.pollutionSummary.inhaledDoseUg.toFixed(1)} µg`
@@ -369,7 +369,7 @@ export function CompareWorkspace() {
                 <span className="h-2 w-2 rounded-full bg-[#7967B8]" aria-hidden="true" />
                 <span>Lowest Climbing</span>
               </div>
-              <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+              <div className="mt-1 font-sans text-lg font-semibold tabular-nums text-foreground">
                 {flattestAlt ? `${flattestAlt.effortSummary.totalAscentM.toFixed(0)} m` : '—'}
               </div>
             </div>
@@ -412,7 +412,7 @@ export function CompareWorkspace() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
+                    <div className="grid grid-cols-2 gap-2 text-xs font-sans tabular-nums">
                       <div>
                         <div className="font-sans text-[11px] text-muted-foreground">Distance</div>
                         <div className="font-semibold text-foreground">
@@ -452,7 +452,7 @@ export function CompareWorkspace() {
                     <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                       <span>Data confidence</span>
                       <span
-                        className="font-mono font-semibold tabular-nums"
+                        className="font-sans font-semibold tabular-nums"
                         style={{ color: isSel ? style.lightBadgeFg : undefined }}
                       >
                         <span className="dark:text-foreground">

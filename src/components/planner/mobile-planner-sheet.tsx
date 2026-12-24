@@ -153,7 +153,7 @@ export function MobilePlannerSheet({
                     profileId={selectedAlt.route.profileId}
                     labelOverride={selectedAlt.route.label}
                   />
-                  <div className="mt-1 flex items-baseline gap-2.5 font-mono text-sm font-semibold tabular-nums text-foreground">
+                  <div className="mt-1 flex flex-wrap items-baseline gap-2.5 font-sans text-sm font-semibold tabular-nums text-foreground">
                     <span>{(selectedAlt.effortSummary.totalDurationS / 60).toFixed(0)} min</span>
                     <span className="text-xs font-normal text-muted-foreground">
                       {(selectedAlt.effortSummary.totalDistanceM / 1000).toFixed(2)} km
@@ -244,27 +244,29 @@ export function MobilePlannerSheet({
                       key={alt.route.id}
                       type="button"
                       onClick={() => onSelectRoute(alt.route.id)}
-                      className={`min-h-[44px] w-full rounded-lg border p-3 text-left transition-colors ${
+                      className={`min-h-[44px] w-full overflow-hidden rounded-lg border p-3 text-left transition-colors ${
                         isSel
-                          ? 'border-brand bg-[var(--brand-soft)]/50'
-                          : 'border-border bg-surface'
+                          ? 'border-sky-accent bg-[var(--brand-soft)]/50'
+                          : 'border-border bg-surface-solid'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <RouteSwatch
-                          profileId={alt.route.profileId}
-                          labelOverride={alt.route.label}
-                        />
-                        <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
+                      <div className="flex min-w-0 items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1 truncate">
+                          <RouteSwatch
+                            profileId={alt.route.profileId}
+                            labelOverride={alt.route.label}
+                          />
+                        </div>
+                        <span className="shrink-0 font-sans text-sm font-semibold tabular-nums text-foreground">
                           {(alt.effortSummary.totalDurationS / 60).toFixed(0)} min
                         </span>
                       </div>
-                      <div className="mt-1.5 flex items-center justify-between font-mono text-[11px] tabular-nums text-muted-foreground">
-                        <span>
+                      <div className="mt-1.5 flex min-w-0 flex-wrap items-center justify-between gap-2 font-sans text-[11px] tabular-nums text-muted-foreground">
+                        <span className="min-w-0">
                           {(alt.effortSummary.totalDistanceM / 1000).toFixed(2)} km · ↑{' '}
                           {alt.effortSummary.totalAscentM.toFixed(0)} m
                         </span>
-                        <span>
+                        <span className="shrink-0">
                           {alt.pollutionSummary.inhaledDoseUg !== null
                             ? `${alt.pollutionSummary.inhaledDoseUg.toFixed(1)} µg`
                             : `Safe ${alt.safetySummary.avgScore.toFixed(0)}`}
@@ -381,7 +383,7 @@ export function MobilePlannerSheet({
                   </p>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-subtle p-3 text-center font-mono tabular-nums">
+                <div className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-subtle p-3 text-center font-sans tabular-nums">
                   <div>
                     <div className="text-xl font-semibold text-foreground">
                       {(selectedAlt.effortSummary.totalDistanceM / 1000).toFixed(1)}

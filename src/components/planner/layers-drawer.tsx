@@ -9,10 +9,14 @@ import {
   type MapLayerState,
 } from '@/lib/planner/layer-config';
 
+export type MapStyleMode = 'street' | 'cycle' | 'dark';
+
 interface LayersDrawerProps {
   layers: MapLayerState;
   onToggleLayer: (id: MapLayerId) => void;
   onClearAll: () => void;
+  mapStyleMode?: MapStyleMode;
+  onChangeMapStyleMode?: (mode: MapStyleMode) => void;
   pm25Range: { min: number; max: number } | null;
   openAqStationCount: number;
   activeHazardCount: number;
@@ -54,6 +58,8 @@ export function LayersDrawer({
   layers,
   onToggleLayer,
   onClearAll,
+  mapStyleMode = 'street',
+  onChangeMapStyleMode,
   pm25Range,
   openAqStationCount,
   activeHazardCount,
@@ -79,11 +85,11 @@ export function LayersDrawer({
     <Surface
       variant="float"
       padding="sm"
-      className="pointer-events-auto max-h-[65vh] w-72 max-w-[88vw] overflow-y-auto bg-surface text-xs"
+      className="pointer-events-auto max-h-[65vh] w-72 max-w-[88vw] overflow-y-auto bg-surface-popover text-xs"
     >
       <div className="flex items-center justify-between border-b border-border pb-2">
         <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-          <Layers className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+          <Layers className="h-3.5 w-3.5 text-sky-accent" aria-hidden="true" />
           Map Layers ({activeCount})
         </span>
         <div className="flex items-center gap-2">
@@ -91,7 +97,7 @@ export function LayersDrawer({
             <button
               type="button"
               onClick={onClearAll}
-              className="text-[11px] font-medium text-brand hover:underline"
+              className="text-[11px] font-medium text-sky-accent hover:underline"
             >
               Clear All
             </button>
@@ -106,6 +112,37 @@ export function LayersDrawer({
           </button>
         </div>
       </div>
+
+      {/* Basemap Style Switcher */}
+      {onChangeMapStyleMode ? (
+        <div className="mt-2.5 border-b border-border pb-2.5">
+          <div className="mb-1.5 text-[11px] font-semibold text-muted-foreground">
+            Basemap Style
+          </div>
+          <div className="grid grid-cols-3 gap-1 rounded-md border border-border bg-subtle p-0.5">
+            {(
+              [
+                { id: 'street', label: 'Street' },
+                { id: 'cycle', label: 'CyclOSM' },
+                { id: 'dark', label: 'Dark' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onChangeMapStyleMode(opt.id)}
+                className={`min-h-[30px] rounded-sm px-2 text-[11px] font-medium transition-colors ${
+                  mapStyleMode === opt.id
+                    ? 'bg-surface-solid text-sky-accent shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <div className="mt-2 divide-y divide-border">
         {GROUPS.map((grp) => {
@@ -127,7 +164,7 @@ export function LayersDrawer({
                   <span>{grp.label}</span>
                 </span>
                 {groupActive > 0 ? (
-                  <span className="font-mono text-[11px] text-brand tabular-nums">
+                  <span className="font-sans text-[11px] font-semibold text-sky-accent tabular-nums">
                     {groupActive}
                   </span>
                 ) : null}
@@ -148,7 +185,7 @@ export function LayersDrawer({
                             type="checkbox"
                             checked={layers[meta.id]}
                             onChange={() => onToggleLayer(meta.id)}
-                            className="h-3.5 w-3.5 accent-[#0F766E]"
+                            className="h-3.5 w-3.5 accent-[#0284C7]"
                           />
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -158,7 +195,7 @@ export function LayersDrawer({
                           <span>{meta.label}</span>
                         </span>
                         {meta.id === 'openaq_stations' ? (
-                          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                          <span className="font-sans text-[11px] text-muted-foreground tabular-nums">
                             {openAqStationCount}
                           </span>
                         ) : null}
@@ -168,14 +205,14 @@ export function LayersDrawer({
 
                   {grp.id === 'environmental' && layers.route_pm25 && pm25Range ? (
                     <div className="mt-1.5 rounded-sm border border-border bg-subtle px-2.5 py-1.5 text-[11px] text-muted-foreground">
-                      <div className="flex justify-between font-mono tabular-nums">
+                      <div className="flex justify-between font-sans tabular-nums">
                         <span>{pm25Range.min} µg/m³</span>
                         <span>{pm25Range.max} µg/m³</span>
                       </div>
                       <div
                         className="mt-1 h-1.5 w-full rounded-full"
                         style={{
-                          background: 'linear-gradient(to right, #18866B, #D18A38, #C65F57)',
+                          background: 'linear-gradient(to right, #128760, #E08B17, #C65F57)',
                         }}
                       />
                     </div>
@@ -207,7 +244,7 @@ export function LayersDrawer({
               )}
               <span>Hazards</span>
             </span>
-            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            <span className="font-sans text-[11px] text-muted-foreground tabular-nums">
               {activeHazardCount}
             </span>
           </button>

@@ -11,38 +11,17 @@ import {
   Compass,
   Globe,
   HelpCircle,
+  MessageSquare,
   MoreHorizontal,
 } from 'lucide-react';
 import { HelpGuideModal } from '@/components/layout/help-guide-modal';
 import { MoreMenuSheet } from '@/components/layout/more-menu-sheet';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { BrandLogo } from '@/components/ui/brand-logo';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 type DropdownId = 'explore' | 'more' | null;
-
-function CityCyclistMark({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      className={cn('h-7 w-7 shrink-0', className)}
-      aria-hidden="true"
-    >
-      <rect x="1" y="1" width="30" height="30" rx="8" fill="#0F766E" />
-      <circle cx="10.5" cy="20.5" r="3.8" stroke="#FFFFFF" strokeWidth="1.8" />
-      <circle cx="21.5" cy="20.5" r="3.8" stroke="#D1FAE5" strokeWidth="1.8" />
-      <path
-        d="M10.5 20.5L15 11.5H19L21.5 20.5M15 11.5L18.2 17H12.5"
-        stroke="#FFFFFF"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="15.5" cy="8.5" r="1.3" fill="#FFFFFF" />
-    </svg>
-  );
-}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -105,7 +84,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </a>
 
         {/* Sticky Top Header (Desktop + Slim Mobile Top Bar) */}
-        <header className="sticky top-0 z-40 border-b border-border bg-surface">
+        <header className="glass-nav sticky top-0 z-40 border-b border-border">
           <div
             className={cn(
               'mx-auto flex items-center justify-between gap-4',
@@ -118,9 +97,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/"
               className="flex shrink-0 items-center gap-2.5 text-sm font-semibold tracking-tight text-foreground transition-opacity hover:opacity-90"
             >
-              <CityCyclistMark />
-              <span className="text-base">
-                City<span className="text-brand">Cyclist</span>
+              <BrandLogo />
+              <span className="font-display text-base">
+                City<span className="text-sky-accent">Cyclist</span>
               </span>
             </Link>
 
@@ -136,7 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                   isPlanner
-                    ? 'bg-[var(--brand-soft)] text-brand'
+                    ? 'bg-[var(--brand-soft)] text-sky-accent'
                     : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
                 )}
               >
@@ -149,7 +128,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                   isCompare
-                    ? 'bg-[var(--brand-soft)] text-brand'
+                    ? 'bg-[var(--brand-soft)] text-sky-accent'
                     : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
                 )}
               >
@@ -166,7 +145,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className={cn(
                     'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                     isExplore
-                      ? 'bg-[var(--brand-soft)] text-brand'
+                      ? 'bg-[var(--brand-soft)] text-sky-accent'
                       : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
                   )}
                 >
@@ -177,7 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div
                     role="menu"
                     aria-label="Explore routes and insights"
-                    className="absolute left-0 top-full z-50 mt-2 w-48 rounded-lg border border-cc-border-strong bg-surface p-1 shadow-float"
+                    className="absolute left-0 top-full z-50 mt-2 w-48 rounded-lg border border-cc-border-strong bg-surface-popover p-1 shadow-float"
                   >
                     <Link
                       href="/environment"
@@ -187,7 +166,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       className={cn(
                         'block rounded-sm px-3 py-2 text-sm font-medium transition-colors',
                         pathname === '/environment'
-                          ? 'bg-[var(--brand-soft)] text-brand'
+                          ? 'bg-[var(--brand-soft)] text-sky-accent'
                           : 'text-foreground hover:bg-subtle',
                       )}
                     >
@@ -201,7 +180,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       className={cn(
                         'block rounded-sm px-3 py-2 text-sm font-medium transition-colors',
                         pathname === '/insights'
-                          ? 'bg-[var(--brand-soft)] text-brand'
+                          ? 'bg-[var(--brand-soft)] text-sky-accent'
                           : 'text-foreground hover:bg-subtle',
                       )}
                     >
@@ -217,7 +196,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                   isSaved
-                    ? 'bg-[var(--brand-soft)] text-brand'
+                    ? 'bg-[var(--brand-soft)] text-sky-accent'
                     : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
                 )}
               >
@@ -234,7 +213,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className={cn(
                     'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                     isMoreActive
-                      ? 'bg-[var(--brand-soft)] text-brand'
+                      ? 'bg-[var(--brand-soft)] text-sky-accent'
                       : 'text-muted-foreground hover:bg-subtle hover:text-foreground',
                   )}
                 >
@@ -245,7 +224,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div
                     role="menu"
                     aria-label="Additional tools and documentation"
-                    className="absolute right-0 top-full z-50 mt-2 w-52 rounded-lg border border-cc-border-strong bg-surface p-1 shadow-float"
+                    className="absolute right-0 top-full z-50 mt-2 w-52 rounded-lg border border-cc-border-strong bg-surface-popover p-1 shadow-float"
                   >
                     <Link
                       href="/methodology"
@@ -255,7 +234,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       className={cn(
                         'block rounded-sm px-3 py-2 text-sm font-medium transition-colors',
                         pathname === '/methodology'
-                          ? 'bg-[var(--brand-soft)] text-brand'
+                          ? 'bg-[var(--brand-soft)] text-sky-accent'
                           : 'text-foreground hover:bg-subtle',
                       )}
                     >
@@ -269,7 +248,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       className={cn(
                         'block rounded-sm px-3 py-2 text-sm font-medium transition-colors',
                         pathname === '/diagnostics'
-                          ? 'bg-[var(--brand-soft)] text-brand'
+                          ? 'bg-[var(--brand-soft)] text-sky-accent'
                           : 'text-foreground hover:bg-subtle',
                       )}
                     >
@@ -300,7 +279,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
 
             {/* Right Controls */}
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {isPlanner ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="touch"
+                  onClick={() =>
+                    window.dispatchEvent(new CustomEvent('citycyclist:open-assistant'))
+                  }
+                  aria-label="Open CityCyclist AI Assistant"
+                  title="Ask AI Assistant"
+                  className="h-11 w-11 p-0 md:hidden"
+                >
+                  <MessageSquare className="h-5 w-5" aria-hidden="true" />
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 variant="ghost"
@@ -372,13 +366,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Calm Footer (hidden on /planner) */}
         {!isPlanner ? (
-          <footer className="border-t border-border bg-surface pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
+          <footer className="border-t border-border bg-surface-solid pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
             <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-4 py-6 lg:px-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-2 text-sm font-semibold">
-                  <CityCyclistMark className="h-6 w-6" />
-                  <span>
-                    City<span className="text-brand">Cyclist</span>
+                  <BrandLogo className="h-6 w-6" />
+                  <span className="font-display">
+                    City<span className="text-sky-accent">Cyclist</span>
                   </span>
                   <span className="hidden text-xs font-normal text-muted-foreground sm:inline">
                     · Urban Mobility Intelligence
@@ -430,7 +424,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Mobile Fixed Bottom Navigation (4 destinations) */}
         <nav
           aria-label="Mobile bottom navigation"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-safe md:hidden"
+          className="glass-nav fixed inset-x-0 bottom-0 z-40 border-t border-border pb-safe md:hidden"
         >
           <div className="grid min-h-[64px] grid-cols-4 items-center px-1">
             <Link
@@ -438,7 +432,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-current={isPlanner ? 'page' : undefined}
               className={cn(
                 'flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-medium transition-colors',
-                isPlanner ? 'text-brand' : 'text-muted-foreground hover:text-foreground',
+                isPlanner ? 'text-sky-accent' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               <Compass className="h-5 w-5" aria-hidden="true" />
@@ -450,7 +444,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-current={isExplore ? 'page' : undefined}
               className={cn(
                 'flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-medium transition-colors',
-                isExplore ? 'text-brand' : 'text-muted-foreground hover:text-foreground',
+                isExplore ? 'text-sky-accent' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               <Globe className="h-5 w-5" aria-hidden="true" />
@@ -462,7 +456,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-current={isSaved ? 'page' : undefined}
               className={cn(
                 'flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-medium transition-colors',
-                isSaved ? 'text-brand' : 'text-muted-foreground hover:text-foreground',
+                isSaved ? 'text-sky-accent' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               <Bookmark className="h-5 w-5" aria-hidden="true" />
@@ -477,7 +471,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 'flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-medium transition-colors',
                 mobileMoreOpen || isCompare || isMoreActive
-                  ? 'text-brand'
+                  ? 'text-sky-accent'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >

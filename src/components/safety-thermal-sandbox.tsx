@@ -310,7 +310,7 @@ export function SafetyThermalSandbox() {
             <div className="space-y-1.5">
               <label className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>Local Hour</span>
-                <span className="font-mono font-semibold text-foreground tabular-nums">
+                <span className="font-sans font-semibold text-foreground tabular-nums">
                   {String(localHour).padStart(2, '0')}:00 {tz.label}
                 </span>
               </label>
@@ -334,7 +334,7 @@ export function SafetyThermalSandbox() {
             <div className="space-y-1.5">
               <label className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>Road Bearing</span>
-                <span className="font-mono font-semibold text-foreground tabular-nums">
+                <span className="font-sans font-semibold text-foreground tabular-nums">
                   {roadBearingDeg}°
                 </span>
               </label>
@@ -412,11 +412,11 @@ export function SafetyThermalSandbox() {
                 <Shield className="h-3.5 w-3.5 text-cyan-accent" />
                 C1 Suitability Score
               </div>
-              <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums">
+              <div className="mt-1.5 font-sans text-2xl font-semibold tabular-nums">
                 {safetyResult.score.toFixed(1)}
                 <span className="ml-1 text-xs font-normal text-muted-foreground">/ 100</span>
               </div>
-              <div className="mt-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+              <div className="mt-1 font-sans text-[11px] text-muted-foreground tabular-nums">
                 I:{safetyResult.infraScore} · L:{safetyResult.lightingScore} · R:{safetyResult.roadScore} · -H:{safetyResult.hazardPenalty}
               </div>
             </div>
@@ -426,10 +426,10 @@ export function SafetyThermalSandbox() {
                 <Compass className="h-3.5 w-3.5 text-amber-400" />
                 NOAA Solar Position
               </div>
-              <div className="mt-1.5 font-mono text-lg font-semibold tabular-nums">
+              <div className="mt-1.5 font-sans text-lg font-semibold tabular-nums">
                 Alt {solar.altitudeDeg.toFixed(1)}°
               </div>
-              <div className="mt-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+              <div className="mt-1 font-sans text-[11px] text-muted-foreground tabular-nums">
                 Azimuth {solar.azimuthDeg.toFixed(1)}° ·{' '}
                 {solar.isNight ? 'Night' : solar.isNightOrDusk ? 'Dusk' : 'Daylight'}
               </div>
@@ -440,7 +440,7 @@ export function SafetyThermalSandbox() {
                 <Sun className="h-3.5 w-3.5 text-teal-400" />
                 Est. Shade Fraction
               </div>
-              <div className="mt-1.5 font-mono text-lg font-semibold tabular-nums">
+              <div className="mt-1.5 font-sans text-lg font-semibold tabular-nums">
                 {Math.round(shadeEstimate.shadeFraction * 100)}%
               </div>
               <div className="mt-1 text-[11px] text-muted-foreground capitalize">
@@ -453,7 +453,7 @@ export function SafetyThermalSandbox() {
                 <Wind className="h-3.5 w-3.5 text-sky-400" />
                 Headwind / Tailwind
               </div>
-              <div className="mt-1.5 font-mono text-lg font-semibold tabular-nums">
+              <div className="mt-1.5 font-sans text-lg font-semibold tabular-nums">
                 {wind ? `${wind.headwindMps > 0 ? '+' : ''}${wind.headwindMps.toFixed(2)} m/s` : '—'}
               </div>
               <div className="mt-1 text-[11px] text-muted-foreground">
@@ -469,7 +469,7 @@ export function SafetyThermalSandbox() {
             <div className="rounded-xl border border-border bg-elevated p-3.5 text-xs space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-medium">OSM Tag Completeness &amp; Active Hazards</span>
-                <span className="font-mono text-cyan-accent tabular-nums">
+                <span className="font-sans text-cyan-accent tabular-nums">
                   {Math.round(safetyResult.completenessRatio * 100)}% mapped
                 </span>
               </div>

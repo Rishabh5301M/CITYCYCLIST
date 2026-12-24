@@ -24,7 +24,7 @@ export function RouteSwatch({
   const label = labelOverride ?? profile.shortLabel;
 
   return (
-    <span className={cn('inline-flex items-center gap-1.5 text-xs font-medium text-foreground', className)}>
+    <span className={cn('inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground', className)}>
       <span
         className="h-2 w-2 shrink-0 rounded-full"
         style={{ backgroundColor: style.stroke }}
@@ -48,7 +48,7 @@ export function RouteSwatch({
           strokeDasharray={style.svgDashArray}
         />
       </svg>
-      {showLabel ? <span>{label}</span> : null}
+      {showLabel ? <span className="truncate">{label}</span> : null}
     </span>
   );
 }

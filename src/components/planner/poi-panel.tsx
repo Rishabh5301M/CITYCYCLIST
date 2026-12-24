@@ -112,7 +112,7 @@ export function PoiPanel({
                 />
                 <span className="text-foreground">{grp.label}</span>
               </span>
-              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+              <span className="font-sans text-[11px] tabular-nums text-muted-foreground">
                 {count}
               </span>
             </label>

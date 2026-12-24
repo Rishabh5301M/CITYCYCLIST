@@ -734,7 +734,7 @@ export function EnvironmentWorkspace() {
                     <div className="text-[11px] font-medium text-muted-foreground">
                       {activeSnapshot.title}
                     </div>
-                    <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
+                    <div className="mt-1 font-sans text-2xl font-semibold text-foreground tabular-nums">
                       {activeSnapshot.value}{' '}
                       {activeSnapshot.unit ? (
                         <span className="font-sans text-xs font-normal text-muted-foreground">
@@ -754,7 +754,7 @@ export function EnvironmentWorkspace() {
                       <div className="text-[11px] font-medium text-muted-foreground">
                         {isIndia ? 'Official 24 h CPCB AQI' : 'US EPA AQI'}
                       </div>
-                      <div className="mt-1 font-mono text-base font-semibold text-foreground tabular-nums">
+                      <div className="mt-1 font-sans text-base font-semibold text-foreground tabular-nums">
                         {isIndia
                           ? 'Unknown'
                           : current?.usAqi !== null && current?.usAqi !== undefined
@@ -772,7 +772,7 @@ export function EnvironmentWorkspace() {
                         <div className="text-[11px] font-medium text-muted-foreground">
                           Forecast Indicator (Proxy)
                         </div>
-                        <div className="mt-1 font-mono text-base font-semibold text-foreground tabular-nums">
+                        <div className="mt-1 font-sans text-base font-semibold text-foreground tabular-nums">
                           {indiaNaqi && indiaNaqi.aqi !== null ? `${indiaNaqi.aqi}` : 'Unknown'}{' '}
                           {indiaNaqi?.category ? (
                             <span className="font-sans text-[11px] font-normal text-muted-foreground">
@@ -789,7 +789,7 @@ export function EnvironmentWorkspace() {
                         <div className="text-[11px] font-medium text-muted-foreground">
                           Nearest OpenAQ PM₂.₅
                         </div>
-                        <div className="mt-1 font-mono text-base font-semibold text-foreground tabular-nums">
+                        <div className="mt-1 font-sans text-base font-semibold text-foreground tabular-nums">
                           {nearestStation?.pm25UgM3 !== null &&
                           nearestStation?.pm25UgM3 !== undefined
                             ? `${nearestStation.pm25UgM3} µg/m³`
@@ -933,7 +933,7 @@ export function EnvironmentWorkspace() {
                     <div className="text-[11px] capitalize text-muted-foreground">
                       {h.highway.replaceAll('_', ' ')} · {Math.round(h.lengthM)} m seg
                     </div>
-                    <div className="font-mono text-[11px] font-medium text-amber-800 dark:text-amber-300 tabular-nums">
+                    <div className="font-sans text-[11px] font-medium text-amber-800 dark:text-amber-300 tabular-nums">
                       Building proxy: {Math.round(h.density * 100)}%
                     </div>
                   </Surface>
@@ -1010,7 +1010,7 @@ export function EnvironmentWorkspace() {
                     </span>
                     <ProvenanceBadge provenance={item.provenance} />
                   </div>
-                  <div className="font-mono text-2xl font-semibold text-foreground tabular-nums">
+                  <div className="font-sans text-2xl font-semibold text-foreground tabular-nums">
                     {item.value}
                   </div>
                   {item.sub ? (
@@ -1203,7 +1203,7 @@ export function EnvironmentWorkspace() {
                     <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-subtle p-2.5 text-xs">
                       <div>
                         <div className="text-[11px] text-muted-foreground">PM₂.₅ reading</div>
-                        <div className="mt-0.5 font-mono text-base font-semibold text-foreground tabular-nums">
+                        <div className="mt-0.5 font-sans text-base font-semibold text-foreground tabular-nums">
                           {st.pm25UgM3 !== null ? `${st.pm25UgM3} µg/m³` : 'Unknown'}
                         </div>
                       </div>

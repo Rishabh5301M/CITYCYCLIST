@@ -6,8 +6,8 @@ import {
 } from '@/lib/constants';
 import type { DataProvenance, RouteProfileId } from '@/types/citycyclist';
 
-describe('Natural Teal Design Tokens & Constants', () => {
-  it('defines OCR-corrected route colors and dash styles for every RouteProfileId', () => {
+describe('Dual Theme Design Tokens & Constants', () => {
+  it('defines accessible route colors and dash styles for every RouteProfileId', () => {
     const profileIds = Object.keys(ROUTE_PROFILES) as RouteProfileId[];
     expect(profileIds.length).toBeGreaterThanOrEqual(10);
 
@@ -25,11 +25,11 @@ describe('Natural Teal Design Tokens & Constants', () => {
       expect(Array.isArray(style.dashArray)).toBe(true);
     }
 
-    expect(ROUTE_VISUAL_STYLES.fastest.stroke).toBe('#D18A38');
-    expect(ROUTE_VISUAL_STYLES.cleanest.stroke).toBe('#18866B');
-    expect(ROUTE_VISUAL_STYLES.flattest.stroke).toBe('#7967B8');
-    expect(ROUTE_VISUAL_STYLES.safest.stroke).toBe('#3979B8');
-    expect(ROUTE_VISUAL_STYLES.balanced.stroke).toBe('#596A63');
+    expect(ROUTE_VISUAL_STYLES.fastest.stroke).toBe('#E08B17');
+    expect(ROUTE_VISUAL_STYLES.cleanest.stroke).toBe('#128760');
+    expect(ROUTE_VISUAL_STYLES.flattest.stroke).toBe('#6B55CC');
+    expect(ROUTE_VISUAL_STYLES.safest.stroke).toBe('#1D6FD6');
+    expect(ROUTE_VISUAL_STYLES.balanced.stroke).toBe('#475569');
   });
 
   it('defines all 5 DataProvenance label tiers', () => {

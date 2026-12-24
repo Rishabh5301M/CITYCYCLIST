@@ -291,47 +291,49 @@ export function PlannerSidebar({
                       key={alt.route.id}
                       type="button"
                       onClick={() => onSelectRoute(alt.route.id)}
-                      className={`w-full rounded-lg border p-3 text-left transition-colors ${
+                      className={`w-full min-w-0 overflow-hidden rounded-lg border p-3 text-left transition-colors ${
                         isSel
-                          ? 'border-brand bg-[var(--brand-soft)]/50'
-                          : 'border-border bg-surface hover:border-cc-border-strong hover:bg-subtle/60'
+                          ? 'border-sky-accent bg-[var(--brand-soft)]/50'
+                          : 'border-border bg-surface-solid hover:border-cc-border-strong hover:bg-subtle/60'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <RouteSwatch
-                          profileId={alt.route.profileId}
-                          labelOverride={alt.route.label}
-                        />
+                      <div className="flex min-w-0 items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <RouteSwatch
+                            profileId={alt.route.profileId}
+                            labelOverride={alt.route.label}
+                          />
+                        </div>
                         {alt.route.isParetoOptimal ? (
-                          <Badge variant="measured" className="px-2 py-0 text-[11px]">
+                          <Badge variant="measured" className="shrink-0 px-2 py-0 text-[11px]">
                             Pareto
                           </Badge>
                         ) : (
-                          <Badge variant="unknown" className="px-2 py-0 text-[11px]">
+                          <Badge variant="unknown" className="shrink-0 px-2 py-0 text-[11px]">
                             Rank {alt.paretoRank}
                           </Badge>
                         )}
                       </div>
 
-                      <div className="mt-2 flex items-baseline justify-between gap-2 font-mono tabular-nums">
+                      <div className="mt-2 flex min-w-0 items-baseline justify-between gap-2 font-sans tabular-nums">
                         <span className="text-base font-semibold text-foreground">
                           {(alt.effortSummary.totalDurationS / 60).toFixed(0)} min
                         </span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="shrink-0 text-xs text-muted-foreground">
                           {(alt.effortSummary.totalDistanceM / 1000).toFixed(2)} km
                         </span>
                       </div>
 
                       <p
-                        className="mt-1 text-[11px] font-medium"
+                        className="mt-1 truncate text-[11px] font-medium"
                         style={{ color: style.lightBadgeFg }}
                       >
                         <span className="dark:text-[var(--text-primary)]">{advantage}</span>
                       </p>
 
-                      <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-                        <span>↑ {alt.effortSummary.totalAscentM.toFixed(0)} m</span>
-                        <span>
+                      <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-1.5 font-sans text-[11px] tabular-nums text-muted-foreground">
+                        <span className="shrink-0">↑ {alt.effortSummary.totalAscentM.toFixed(0)} m</span>
+                        <span className="shrink-0">
                           {alt.pollutionSummary.inhaledDoseUg !== null
                             ? `${alt.pollutionSummary.inhaledDoseUg.toFixed(1)} µg PM₂.₅`
                             : `Safety ${alt.safetySummary.avgScore.toFixed(0)}/100`}
@@ -486,7 +488,7 @@ export function PlannerSidebar({
                 <div key={key} className="space-y-1">
                   <div className="flex justify-between text-xs">
                     <span className="font-medium text-foreground">{label}</span>
-                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    <span className="font-sans text-[11px] tabular-nums text-muted-foreground">
                       {Math.round(state.weights[key] * 100)}%
                     </span>
                   </div>
@@ -660,7 +662,7 @@ export function PlannerSidebar({
               <div className="space-y-1">
                 <label className="flex justify-between text-xs text-muted-foreground">
                   <span>Preferred Pace</span>
-                  <span className="font-mono tabular-nums text-foreground">
+                  <span className="font-sans tabular-nums text-foreground">
                     {state.pace.toFixed(2)}×
                   </span>
                 </label>
@@ -724,7 +726,7 @@ export function PlannerSidebar({
                 <div className="space-y-2 rounded-md border border-border bg-subtle p-2.5">
                   <label className="flex justify-between text-[11px] text-muted-foreground">
                     <span>Target Distance</span>
-                    <span className="font-mono font-semibold text-foreground tabular-nums">
+                    <span className="font-sans font-semibold text-foreground tabular-nums">
                       {state.loopKm.toFixed(1)} km
                     </span>
                   </label>

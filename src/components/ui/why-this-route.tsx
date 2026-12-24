@@ -43,7 +43,7 @@ export function WhyThisRoutePanel({
           {rows.map((row) => (
             <div key={row.label} className="flex items-baseline justify-between gap-3 py-1.5">
               <dt className="text-muted-foreground">{row.label}</dt>
-              <dd className="font-mono font-medium text-foreground tabular-nums">{row.value}</dd>
+              <dd className="font-sans font-medium text-foreground tabular-nums">{row.value}</dd>
             </div>
           ))}
         </dl>

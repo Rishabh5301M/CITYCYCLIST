@@ -294,7 +294,7 @@ export function MethodologyView() {
                     key={node.step}
                     className="rounded-md border border-border bg-subtle p-2.5 text-center"
                   >
-                    <div className="font-mono text-[11px] font-semibold text-[var(--brand-primary)]">
+                    <div className="font-sans text-[11px] font-semibold text-sky-accent tabular-nums">
                       {node.step}
                     </div>
                     <div className="mt-0.5 text-xs font-semibold text-foreground">{node.title}</div>

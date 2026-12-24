@@ -342,7 +342,7 @@ export function EnvironmentMap({
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          <div className="mt-2 font-mono text-sm font-semibold text-foreground tabular-nums">
+          <div className="mt-2 font-sans text-sm font-semibold text-foreground tabular-nums">
             PM₂.₅:{' '}
             {selectedStation.pm25UgM3 !== null
               ? `${selectedStation.pm25UgM3} µg/m³`

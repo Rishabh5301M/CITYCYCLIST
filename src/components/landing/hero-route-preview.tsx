@@ -282,7 +282,7 @@ export function HeroRoutePreview() {
 
           {suite ? (
             <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface px-3 py-1 text-[11px] text-muted-foreground shadow-float">
-              <span className="font-mono tabular-nums text-foreground">
+              <span className="font-sans tabular-nums text-foreground">
                 {suite.computeTimeMs} ms
               </span>
               <span>·</span>
@@ -323,7 +323,7 @@ export function HeroRoutePreview() {
                       <div className="flex w-full items-center justify-between gap-1.5">
                         <RouteSwatch profileId={slot.key} labelOverride={slot.label} />
                       </div>
-                      <div className="font-mono text-xs tabular-nums text-muted-foreground">
+                      <div className="font-sans text-xs tabular-nums text-muted-foreground">
                         {alt
                           ? `${(alt.effortSummary.totalDistanceM / 1000).toFixed(2)} km · ${(
                               alt.effortSummary.totalDurationS / 60
@@ -359,7 +359,7 @@ export function HeroRoutePreview() {
                       <Clock className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                       Time / Dist
                     </div>
-                    <div className="mt-1 font-mono font-semibold tabular-nums text-foreground">
+                    <div className="mt-1 font-sans font-semibold tabular-nums text-foreground">
                       {(activeAlt.effortSummary.totalDurationS / 60).toFixed(1)} min ·{' '}
                       {(activeAlt.effortSummary.totalDistanceM / 1000).toFixed(2)} km
                     </div>
@@ -369,7 +369,7 @@ export function HeroRoutePreview() {
                       <Mountain className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                       Ascent
                     </div>
-                    <div className="mt-1 font-mono font-semibold tabular-nums text-foreground">
+                    <div className="mt-1 font-sans font-semibold tabular-nums text-foreground">
                       {activeAlt.effortSummary.totalAscentM.toFixed(0)} m ·{' '}
                       {activeAlt.effortSummary.climbDifficultyLabel}
                     </div>
@@ -379,7 +379,7 @@ export function HeroRoutePreview() {
                       <Wind className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                       Est. Inhaled PM₂.₅
                     </div>
-                    <div className="mt-1 font-mono font-semibold tabular-nums text-foreground">
+                    <div className="mt-1 font-sans font-semibold tabular-nums text-foreground">
                       {activeAlt.pollutionSummary.inhaledDoseUg !== null
                         ? `${activeAlt.pollutionSummary.inhaledDoseUg.toFixed(1)} µg`
                         : 'Unknown'}
@@ -390,7 +390,7 @@ export function HeroRoutePreview() {
                       <Shield className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                       Safety Score
                     </div>
-                    <div className="mt-1 font-mono font-semibold tabular-nums text-foreground">
+                    <div className="mt-1 font-sans font-semibold tabular-nums text-foreground">
                       {activeAlt.safetySummary.avgScore.toFixed(1)} / 100
                     </div>
                   </div>

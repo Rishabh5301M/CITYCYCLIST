@@ -170,7 +170,7 @@ export function ContextPanel({
               <Thermometer className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Temp / Feels</span>
             </div>
-            <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums text-foreground">
+            <div className="mt-0.5 font-sans text-xs font-semibold tabular-nums text-foreground">
               {envCurrent?.temperatureC !== null && envCurrent?.temperatureC !== undefined
                 ? `${envCurrent.temperatureC.toFixed(1)}°C`
                 : 'Unknown'}{' '}
@@ -187,7 +187,7 @@ export function ContextPanel({
               <Wind className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Humidity / Rain</span>
             </div>
-            <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums text-foreground">
+            <div className="mt-0.5 font-sans text-xs font-semibold tabular-nums text-foreground">
               {envCurrent?.relativeHumidityPct !== null && envCurrent?.relativeHumidityPct !== undefined
                 ? `${Math.round(envCurrent.relativeHumidityPct)}%`
                 : 'Unknown'}{' '}
@@ -203,7 +203,7 @@ export function ContextPanel({
         </div>
         <div className="flex items-center justify-between rounded-md border border-border bg-subtle px-2.5 py-1.5 text-[11px]">
           <span className="text-muted-foreground">UV / Visibility</span>
-          <span className="font-mono tabular-nums text-foreground">
+          <span className="font-sans tabular-nums text-foreground">
             {envCurrent?.uvIndex !== null && envCurrent?.uvIndex !== undefined
               ? `UV ${envCurrent.uvIndex.toFixed(0)}`
               : 'UV Unknown'}{' '}
@@ -225,7 +225,7 @@ export function ContextPanel({
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-semibold text-foreground">Air Quality &amp; Confidence</h4>
           {confidencePct !== null ? (
-            <Badge variant="outline" className="font-mono tabular-nums">
+            <Badge variant="outline" className="font-sans tabular-nums">
               {confidencePct}/100
             </Badge>
           ) : null}
@@ -250,7 +250,7 @@ export function ContextPanel({
           {nearestStation ? (
             <p className="mt-1 text-muted-foreground">
               {nearestStation.name} ({nearestStation.distanceKm} km):{' '}
-              <strong className="font-mono text-foreground">
+              <strong className="font-sans text-foreground">
                 {nearestStation.pm25UgM3 !== null ? `${nearestStation.pm25UgM3} µg/m³` : 'Unknown'}
               </strong>{' '}
               · {stations?.stations.length ?? 0} active ({nearestStation.sensorType ?? 'unknown'})
@@ -267,7 +267,7 @@ export function ContextPanel({
             <span className="font-medium text-foreground">CAMS ~45 km Grid</span>
             <ProvenanceBadge provenance={envProv} />
           </div>
-          <p className="mt-1 font-mono text-muted-foreground tabular-nums">
+          <p className="mt-1 font-sans text-muted-foreground tabular-nums">
             PM₂.₅:{' '}
             {envCurrent?.pm25UgM3 !== null && envCurrent?.pm25UgM3 !== undefined
               ? `${envCurrent.pm25UgM3.toFixed(1)} µg/m³`

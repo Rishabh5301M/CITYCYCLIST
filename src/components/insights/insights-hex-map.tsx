@@ -379,7 +379,7 @@ export function InsightsHexMap({
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          <div className="mt-2 space-y-1 font-mono text-[11px] tabular-nums text-muted-foreground">
+          <div className="mt-2 space-y-1 font-sans text-[11px] tabular-nums text-muted-foreground">
             <div className="flex justify-between">
               <span>Road edges</span>
               <strong className="text-foreground">

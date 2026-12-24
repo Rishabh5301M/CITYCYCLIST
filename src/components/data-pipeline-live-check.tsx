@@ -52,7 +52,7 @@ function CompletenessBar({ label, pct }: { label: string; pct: number }) {
     <div className="space-y-1">
       <div className="flex items-center justify-between text-[11px]">
         <span className="text-muted-foreground">{label}</span>
-        <span className="font-mono tabular-nums text-foreground">{clamped.toFixed(1)}%</span>
+        <span className="font-sans tabular-nums text-foreground">{clamped.toFixed(1)}%</span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface">
         <div
@@ -81,7 +81,7 @@ function MetricBox({
         {icon}
         <span>{label}</span>
       </div>
-      <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-foreground">
+      <div className="mt-1 font-sans text-sm font-semibold tabular-nums text-foreground">
         {value}
         {unit ? <span className="ml-1 text-[11px] font-normal text-muted-foreground">{unit}</span> : null}
       </div>
@@ -291,19 +291,19 @@ export function DataPipelineLiveCheck() {
                     <>
                       <div className="grid grid-cols-3 gap-2 text-center">
                         <div className="rounded bg-surface px-2 py-1.5">
-                          <div className="font-mono text-sm font-semibold tabular-nums">
+                          <div className="font-sans text-sm font-semibold tabular-nums">
                             {gm.nodeCount.toLocaleString()}
                           </div>
                           <div className="text-[11px] text-muted-foreground">Nodes</div>
                         </div>
                         <div className="rounded bg-surface px-2 py-1.5">
-                          <div className="font-mono text-sm font-semibold tabular-nums">
+                          <div className="font-sans text-sm font-semibold tabular-nums">
                             {gm.edgeCount.toLocaleString()}
                           </div>
                           <div className="text-[11px] text-muted-foreground">Dir. Edges</div>
                         </div>
                         <div className="rounded bg-surface px-2 py-1.5">
-                          <div className="font-mono text-sm font-semibold tabular-nums">
+                          <div className="font-sans text-sm font-semibold tabular-nums">
                             {gm.poiCount.toLocaleString()}
                           </div>
                           <div className="text-[11px] text-muted-foreground">POIs</div>
@@ -326,7 +326,7 @@ export function DataPipelineLiveCheck() {
                         </div>
                         <div>
                           Largest CC:{' '}
-                          <span className="font-mono tabular-nums text-foreground">
+                          <span className="font-sans tabular-nums text-foreground">
                             {(gm.connectedComponents.largestComponentRatio * 100).toFixed(1)}%
                           </span>{' '}
                           ({gm.connectedComponents.count} components)
@@ -440,7 +440,7 @@ export function DataPipelineLiveCheck() {
                               <span className="truncate pr-2">
                                 {s.name} ({s.distanceKm} km · {s.sensorType ?? 'unknown'})
                               </span>
-                              <span className="font-mono tabular-nums text-foreground">
+                              <span className="font-sans tabular-nums text-foreground">
                                 {s.pm25UgM3 !== null ? `${s.pm25UgM3} µg/m³` : 'n/a'}
                               </span>
                             </div>

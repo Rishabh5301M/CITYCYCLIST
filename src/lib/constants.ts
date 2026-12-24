@@ -125,20 +125,31 @@ export const DEFAULT_CITY_ID: CityId = 'delhi';
 /*  MapLibre Vector Styles & Attribution (No heavy tile.openstreetmap.org)    */
 /* -------------------------------------------------------------------------- */
 
+const cartoKeySuffix = process.env.NEXT_PUBLIC_CARTO_KEY
+  ? `?key=${encodeURIComponent(process.env.NEXT_PUBLIC_CARTO_KEY)}`
+  : '';
+
 export const MAP_DEFAULTS = {
-  /** Free open vector styles (overridable via NEXT_PUBLIC_MAP_STYLE_* env vars). */
+  /** Colourful free open vector styles (overridable via NEXT_PUBLIC_MAP_STYLE_* env vars). */
   darkStyleUrl:
     process.env.NEXT_PUBLIC_MAP_STYLE_DARK ||
-    'https://tiles.openfreemap.org/styles/dark',
+    'https://tiles.openfreemap.org/styles/fiord',
   lightStyleUrl:
     process.env.NEXT_PUBLIC_MAP_STYLE_LIGHT ||
-    'https://tiles.openfreemap.org/styles/positron',
-  fallbackDarkStyleUrl:
-    'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
-  fallbackLightStyleUrl:
-    'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+    'https://tiles.openfreemap.org/styles/liberty',
+  fallbackDarkStyleUrl: cartoKeySuffix
+    ? `https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json${cartoKeySuffix}`
+    : 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+  fallbackLightStyleUrl: cartoKeySuffix
+    ? `https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json${cartoKeySuffix}`
+    : 'https://tiles.openfreemap.org/styles/bright',
+  cyclosmTileUrls: [
+    'https://a.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png',
+    'https://b.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png',
+    'https://c.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png',
+  ],
   attribution:
-    '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors (ODbL) · Tiles © <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> / <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>',
+    '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors (ODbL) · Tiles © <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> · Cycle overlay © <a href="https://www.cyclosm.org" target="_blank" rel="noreferrer">CyclOSM</a> (CC-BY-SA)',
   osmLicenseUrl: 'https://www.openstreetmap.org/copyright',
 } as const;
 
@@ -162,7 +173,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Fastest',
     shortLabel: 'Fast',
     description: 'Minimizes total travel time with light regard for climbing or air quality.',
-    color: '#D18A38',
+    color: '#E08B17',
     weights: {
       speed: 0.72,
       cleanAir: 0.04,
@@ -178,7 +189,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Lowest Estimated Exposure',
     shortLabel: 'Lowest Exposure',
     description: 'Minimizes estimated inhaled PM2.5 and corridor pollutant exposure using CAMS + OSM heuristics.',
-    color: '#18866B',
+    color: '#128760',
     weights: {
       speed: 0.08,
       cleanAir: 0.56,
@@ -194,7 +205,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Flattest',
     shortLabel: 'Flat',
     description: 'Minimizes cumulative elevation gain and steep sustained gradients.',
-    color: '#7967B8',
+    color: '#6B55CC',
     weights: {
       speed: 0.10,
       cleanAir: 0.08,
@@ -210,7 +221,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Safest',
     shortLabel: 'Safe',
     description: 'Prioritizes protected bikeways, lower vehicle speeds, and simpler junctions.',
-    color: '#3979B8',
+    color: '#1D6FD6',
     weights: {
       speed: 0.08,
       cleanAir: 0.08,
@@ -226,7 +237,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Low-Arterial-Preference Route',
     shortLabel: 'Low-Arterial',
     description: 'Based on OSM road class, not measured traffic volume or noise; avoids high-order arterials.',
-    color: '#3979B8',
+    color: '#1D6FD6',
     weights: {
       speed: 0.08,
       cleanAir: 0.18,
@@ -242,7 +253,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Coolest & Shaded',
     shortLabel: 'Cool',
     description: 'Favours tree-canopy corridors and shaded streets to limit heat stress.',
-    color: '#0F766E',
+    color: '#0284C7',
     weights: {
       speed: 0.10,
       cleanAir: 0.14,
@@ -258,7 +269,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Smoothest Surface',
     shortLabel: 'Smooth',
     description: 'Sticks to asphalt and well-paved tracks while avoiding cobbles and gravel.',
-    color: '#596A63',
+    color: '#475569',
     weights: {
       speed: 0.14,
       cleanAir: 0.06,
@@ -274,7 +285,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Balanced',
     shortLabel: 'Balanced',
     description: 'Pareto-oriented blend of speed, clean air, safety, climbing, and shade.',
-    color: '#596A63',
+    color: '#475569',
     weights: {
       speed: 0.22,
       cleanAir: 0.22,
@@ -290,7 +301,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'E-Bike Optimal',
     shortLabel: 'E-Bike',
     description: 'De-weights hill penalties while emphasizing safety, clean air, and battery range.',
-    color: '#0F766E',
+    color: '#0284C7',
     weights: {
       speed: 0.24,
       cleanAir: 0.20,
@@ -306,7 +317,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Beginner Friendly',
     shortLabel: 'Easy',
     description: 'Combines protected infrastructure, gentle grades, and calm streets.',
-    color: '#18866B',
+    color: '#128760',
     weights: {
       speed: 0.05,
       cleanAir: 0.13,
@@ -558,9 +569,9 @@ export interface RouteVisualStyle {
 export const ROUTE_VISUAL_STYLES: Record<RouteProfileId, RouteVisualStyle> = {
   fastest: {
     id: 'fastest',
-    stroke: '#D18A38',
-    lightBadgeFg: '#945810',
-    lightBadgeBg: '#FDF3E7',
+    stroke: '#E08B17',
+    lightBadgeFg: '#7A4E05',
+    lightBadgeBg: '#FEF4DC',
     darkBadgeFg: '#F3B76B',
     darkBadgeBg: '#332413',
     dashStyle: 'solid',
@@ -568,9 +579,9 @@ export const ROUTE_VISUAL_STYLES: Record<RouteProfileId, RouteVisualStyle> = {
   },
   cleanest: {
     id: 'cleanest',
-    stroke: '#18866B',
-    lightBadgeFg: '#11624F',
-    lightBadgeBg: '#E6F3EF',
+    stroke: '#128760',
+    lightBadgeFg: '#0E694A',
+    lightBadgeBg: '#E6F4EF',
     darkBadgeFg: '#5BD0B2',
     darkBadgeBg: '#122B25',
     dashStyle: 'long-dash',
@@ -579,8 +590,8 @@ export const ROUTE_VISUAL_STYLES: Record<RouteProfileId, RouteVisualStyle> = {
   },
   flattest: {
     id: 'flattest',
-    stroke: '#7967B8',
-    lightBadgeFg: '#5A4896',
+    stroke: '#6B55CC',
+    lightBadgeFg: '#513D99',
     lightBadgeBg: '#F2EFFA',
     darkBadgeFg: '#B4A6E8',
     darkBadgeBg: '#251F3A',
@@ -590,9 +601,9 @@ export const ROUTE_VISUAL_STYLES: Record<RouteProfileId, RouteVisualStyle> = {
   },
   safest: {
     id: 'safest',
-    stroke: '#3979B8',
-    lightBadgeFg: '#265B8F',
-    lightBadgeBg: '#ECF3FA',
+    stroke: '#1D6FD6',
+    lightBadgeFg: '#16529E',
+    lightBadgeBg: '#E8F2FC',
     darkBadgeFg: '#7DB4EB',
     darkBadgeBg: '#162738',
     dashStyle: 'dash-dot',
@@ -601,9 +612,9 @@ export const ROUTE_VISUAL_STYLES: Record<RouteProfileId, RouteVisualStyle> = {
   },
   quietest: {
     id: 'quietest',
-    stroke: '#3979B8',
-    lightBadgeFg: '#265B8F',
-    lightBadgeBg: '#ECF3FA',
+    stroke: '#1D6FD6',
+    lightBadgeFg: '#16529E',
+    lightBadgeBg: '#E8F2FC',
     darkBadgeFg: '#7DB4EB',
     darkBadgeBg: '#162738',
     dashStyle: 'dash-dot',
@@ -612,21 +623,21 @@ export const ROUTE_VISUAL_STYLES: Record<RouteProfileId, RouteVisualStyle> = {
   },
   coolest: {
     id: 'coolest',
-    stroke: '#0F766E',
-    lightBadgeFg: '#11624F',
-    lightBadgeBg: '#E6F3EF',
-    darkBadgeFg: '#5BD0B2',
-    darkBadgeBg: '#122B25',
+    stroke: '#0284C7',
+    lightBadgeFg: '#0369A1',
+    lightBadgeBg: '#E0F2FE',
+    darkBadgeFg: '#7DD3FC',
+    darkBadgeBg: '#122B38',
     dashStyle: 'long-dash',
     dashArray: [10, 4],
     svgDashArray: '8 3',
   },
   smoothest: {
     id: 'smoothest',
-    stroke: '#596A63',
-    lightBadgeFg: '#3E4D47',
-    lightBadgeBg: '#EDF2EF',
-    darkBadgeFg: '#B1C0BA',
+    stroke: '#475569',
+    lightBadgeFg: '#334155',
+    lightBadgeBg: '#EEF3F9',
+    darkBadgeFg: '#CBD5E1',
     darkBadgeBg: '#222B28',
     dashStyle: 'short-dash',
     dashArray: [5, 3],
@@ -634,29 +645,29 @@ export const ROUTE_VISUAL_STYLES: Record<RouteProfileId, RouteVisualStyle> = {
   },
   balanced: {
     id: 'balanced',
-    stroke: '#596A63',
-    lightBadgeFg: '#3E4D47',
-    lightBadgeBg: '#EDF2EF',
-    darkBadgeFg: '#B1C0BA',
+    stroke: '#475569',
+    lightBadgeFg: '#334155',
+    lightBadgeBg: '#EEF3F9',
+    darkBadgeFg: '#CBD5E1',
     darkBadgeBg: '#222B28',
     dashStyle: 'solid-cased',
     dashArray: [],
   },
   ebike: {
     id: 'ebike',
-    stroke: '#0F766E',
-    lightBadgeFg: '#11624F',
-    lightBadgeBg: '#E6F3EF',
-    darkBadgeFg: '#5BD0B2',
-    darkBadgeBg: '#122B25',
+    stroke: '#0284C7',
+    lightBadgeFg: '#0369A1',
+    lightBadgeBg: '#E0F2FE',
+    darkBadgeFg: '#7DD3FC',
+    darkBadgeBg: '#122B38',
     dashStyle: 'solid',
     dashArray: [],
   },
   beginner: {
     id: 'beginner',
-    stroke: '#18866B',
-    lightBadgeFg: '#11624F',
-    lightBadgeBg: '#E6F3EF',
+    stroke: '#128760',
+    lightBadgeFg: '#0E694A',
+    lightBadgeBg: '#E6F4EF',
     darkBadgeFg: '#5BD0B2',
     darkBadgeBg: '#122B25',
     dashStyle: 'long-dash',

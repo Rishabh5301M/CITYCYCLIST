@@ -184,7 +184,7 @@ export function ParetoExplorer({
                     return (
                       <div className="rounded-lg border border-cc-border-strong bg-surface p-2.5 text-[11px] shadow-float">
                         <div className="font-semibold text-foreground">{raw.label}</div>
-                        <div className="mt-1 font-mono text-muted-foreground tabular-nums">
+                        <div className="mt-1 font-sans text-muted-foreground tabular-nums">
                           {xMeta.shortLabel}: {raw.x} · {yMeta.shortLabel}: {raw.y}
                         </div>
                         {raw.isParetoOptimal ? (
@@ -261,21 +261,21 @@ export function ParetoExplorer({
                   <dl className="divide-y divide-border rounded-md border border-border bg-surface px-3 py-1 text-xs">
                     <div className="flex justify-between py-1.5">
                       <dt className="text-muted-foreground">Time vs Fastest</dt>
-                      <dd className="font-mono font-medium tabular-nums text-foreground">
+                      <dd className="font-sans font-medium tabular-nums text-foreground">
                         {selectedAlt.route.explanation.vsFastest.durationDeltaS >= 0 ? '+' : ''}
                         {(selectedAlt.route.explanation.vsFastest.durationDeltaS / 60).toFixed(1)} min
                       </dd>
                     </div>
                     <div className="flex justify-between py-1.5">
                       <dt className="text-muted-foreground">Distance delta</dt>
-                      <dd className="font-mono font-medium tabular-nums text-foreground">
+                      <dd className="font-sans font-medium tabular-nums text-foreground">
                         {selectedAlt.route.explanation.vsFastest.distanceDeltaM >= 0 ? '+' : ''}
                         {Math.round(selectedAlt.route.explanation.vsFastest.distanceDeltaM)} m
                       </dd>
                     </div>
                     <div className="flex justify-between py-1.5">
                       <dt className="text-muted-foreground">Est. dose delta</dt>
-                      <dd className="font-mono font-medium tabular-nums text-foreground">
+                      <dd className="font-sans font-medium tabular-nums text-foreground">
                         {selectedAlt.route.explanation.vsFastest.inhaledDoseDeltaPct !== null
                           ? `${selectedAlt.route.explanation.vsFastest.inhaledDoseDeltaPct > 0 ? '+' : ''}${selectedAlt.route.explanation.vsFastest.inhaledDoseDeltaPct.toFixed(0)}%`
                           : 'Unknown'}

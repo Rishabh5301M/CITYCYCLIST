@@ -1021,25 +1021,25 @@ export function SavedWorkspace() {
                       <div className="grid grid-cols-2 gap-2 rounded-md border border-border bg-subtle p-2.5 text-xs tabular-nums sm:grid-cols-4">
                         <div>
                           <div className="text-[11px] text-muted-foreground">Distance</div>
-                          <div className="font-mono font-semibold text-foreground">
+                          <div className="font-sans font-semibold text-foreground">
                             {formatDistance(j.snapshot.distanceM, prefs.units)}
                           </div>
                         </div>
                         <div>
                           <div className="text-[11px] text-muted-foreground">Time</div>
-                          <div className="font-mono font-semibold text-foreground">
+                          <div className="font-sans font-semibold text-foreground">
                             {(j.snapshot.durationS / 60).toFixed(0)} min
                           </div>
                         </div>
                         <div>
                           <div className="text-[11px] text-muted-foreground">Ascent</div>
-                          <div className="font-mono font-semibold text-foreground">
+                          <div className="font-sans font-semibold text-foreground">
                             {formatElevation(j.snapshot.elevationGainM, prefs.units)}
                           </div>
                         </div>
                         <div>
                           <div className="text-[11px] text-muted-foreground">Saved</div>
-                          <div className="font-mono font-semibold text-foreground">
+                          <div className="font-sans font-semibold text-foreground">
                             {new Date(j.snapshot.savedFromTimestamp).toLocaleDateString()}
                           </div>
                         </div>
@@ -1510,7 +1510,7 @@ export function SavedWorkspace() {
               <div className="space-y-2">
                 <label className="flex items-center justify-between text-foreground">
                   <span className="font-medium">Preferred cruising pace multiplier</span>
-                  <span className="font-mono font-semibold tabular-nums">
+                  <span className="font-sans font-semibold tabular-nums">
                     {prefs.paceMultiplier.toFixed(2)}×
                   </span>
                 </label>
@@ -1604,7 +1604,7 @@ export function SavedWorkspace() {
               <div className="space-y-2">
                 <label className="flex items-center justify-between text-foreground">
                   <span className="font-medium">Max comfortable grade</span>
-                  <span className="font-mono font-semibold tabular-nums">
+                  <span className="font-sans font-semibold tabular-nums">
                     {prefs.maxGradePct}%
                   </span>
                 </label>

@@ -188,33 +188,33 @@ export function DeparturePlanner({
                     key={w.departureIso}
                     className={w.isRecommended ? 'bg-[var(--brand-soft)]/50' : ''}
                   >
-                    <td className="px-3 py-2 font-mono tabular-nums text-foreground">
+                    <td className="px-3 py-2 font-sans tabular-nums text-foreground">
                       {w.localLabel}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    <td className="px-3 py-2 text-right font-sans tabular-nums">
                       {w.predictedPm25UgM3 !== null ? `${w.predictedPm25UgM3} µg/m³` : 'Unknown'}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    <td className="px-3 py-2 text-right font-sans tabular-nums">
                       {w.estimatedInhaledDoseUg !== null
                         ? `${w.estimatedInhaledDoseUg.toFixed(1)} µg`
                         : 'Unknown'}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    <td className="px-3 py-2 text-right font-sans tabular-nums">
                       {w.apparentTemperatureC !== null ? `${w.apparentTemperatureC}°` : 'Unknown'}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    <td className="px-3 py-2 text-right font-sans tabular-nums">
                       {w.precipitationProbabilityPct !== null &&
                       w.precipitationProbabilityPct !== undefined
                         ? `${w.precipitationProbabilityPct}%`
                         : 'Unknown'}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    <td className="px-3 py-2 text-right font-sans tabular-nums">
                       {w.uvIndex !== null ? w.uvIndex.toFixed(0) : 'Unknown'}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    <td className="px-3 py-2 text-right font-sans tabular-nums">
                       {w.windSpeedMps !== null ? `${w.windSpeedMps.toFixed(1)} m/s` : 'Unknown'}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-foreground">
+                    <td className="px-3 py-2 text-right font-sans font-semibold tabular-nums text-foreground">
                       {Math.round(w.recommendationScore)}
                     </td>
                     <td className="px-3 py-2">
@@ -242,18 +242,18 @@ export function DeparturePlanner({
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                  <span className="font-sans font-semibold tabular-nums text-foreground">
                     {w.localLabel}
                   </span>
                   {w.isRecommended ? (
                     <Badge variant="measured">Recommended</Badge>
                   ) : (
-                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    <span className="font-sans text-[11px] tabular-nums text-muted-foreground">
                       Score {Math.round(w.recommendationScore)}
                     </span>
                   )}
                 </div>
-                <div className="mt-1.5 grid grid-cols-3 gap-2 font-mono text-[11px] tabular-nums text-muted-foreground">
+                <div className="mt-1.5 grid grid-cols-3 gap-2 font-sans text-[11px] tabular-nums text-muted-foreground">
                   <span>
                     Dose{' '}
                     <strong className="text-foreground">

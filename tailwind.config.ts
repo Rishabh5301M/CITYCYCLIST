@@ -18,15 +18,19 @@ const config: Config = {
     },
     extend: {
       fontFamily: {
-        sans: ['var(--font-inter)', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+        display: ['var(--font-display)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-sans)', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
-        /* Natural Teal surface, brand, and route palette */
+        /* Dual-theme surface, Geoaether sky, Roam neutral/amber/brown, and route palette */
         canvas: 'var(--bg-canvas)',
         surface: 'var(--bg-surface)',
+        'surface-solid': 'var(--bg-surface-solid)',
+        'surface-popover': 'var(--bg-surface-popover)',
         elevated: 'var(--bg-subtle)',
         subtle: 'var(--bg-subtle)',
+        stone: 'var(--bg-stone)',
         'cc-border': 'var(--border-default)',
         'cc-border-strong': 'var(--border-strong)',
         brand: {
@@ -34,24 +38,34 @@ const config: Config = {
           hover: 'var(--brand-primary-hover)',
           fg: 'var(--brand-primary-fg)',
           soft: 'var(--brand-soft)',
+          sky: 'var(--brand-sky)',
+        },
+        sky: {
+          accent: 'var(--accent-link)',
+        },
+        amber: {
+          roam: 'var(--accent-amber)',
+        },
+        brown: {
+          roam: 'var(--accent-brown)',
         },
         cyan: {
-          electric: 'var(--brand-primary)',
-          accent: 'var(--brand-primary)',
+          electric: 'var(--accent-link)',
+          accent: 'var(--accent-link)',
         },
         route: {
-          fastest: '#D18A38',
-          cleanest: '#18866B',
-          flattest: '#7967B8',
-          safest: '#3979B8',
-          balanced: '#596A63',
-          coolest: '#0F766E',
+          fastest: '#E08B17',
+          cleanest: '#128760',
+          flattest: '#6B55CC',
+          safest: '#1D6FD6',
+          balanced: '#475569',
+          coolest: '#0284C7',
         },
         provenance: {
-          measured: '#18866B',
-          modelled: '#3979B8',
-          estimated: '#C38A35',
-          cached: '#7967B8',
+          measured: '#128760',
+          modelled: '#1D6FD6',
+          estimated: '#B87A14',
+          cached: '#6B55CC',
           unknown: '#5B6561',
         },
         /* shadcn/ui semantic bindings */
@@ -90,9 +104,9 @@ const config: Config = {
         },
       },
       borderRadius: {
-        xl: 'var(--radius-sheet)', // 16px
-        lg: 'var(--radius-card)', // 14px
-        md: 'var(--radius-control)', // 10px
+        xl: 'var(--radius-sheet)', // 22px
+        lg: 'var(--radius-card)', // 16px
+        md: 'var(--radius-control)', // 12px
         sm: '0.5rem', // 8px
       },
       boxShadow: {

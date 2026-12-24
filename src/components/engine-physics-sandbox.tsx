@@ -303,7 +303,7 @@ export function EnginePhysicsSandbox() {
             <div className="space-y-1.5">
               <label className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>Grade</span>
-                <span className="font-mono font-semibold text-foreground tabular-nums">
+                <span className="font-sans font-semibold text-foreground tabular-nums">
                   {gradePct > 0 ? `+${gradePct.toFixed(1)}%` : `${gradePct.toFixed(1)}%`}
                 </span>
               </label>
@@ -326,7 +326,7 @@ export function EnginePhysicsSandbox() {
             <div className="space-y-1.5">
               <label className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>Headwind</span>
-                <span className="font-mono font-semibold text-foreground tabular-nums">
+                <span className="font-sans font-semibold text-foreground tabular-nums">
                   {headwindMps > 0 ? `+${headwindMps}` : headwindMps} m/s
                 </span>
               </label>
@@ -410,7 +410,7 @@ export function EnginePhysicsSandbox() {
                 <Zap className="h-3.5 w-3.5 text-amber-400" />
                 Rider vs Motor Power
               </div>
-              <div className="mt-1.5 font-mono text-lg font-semibold tabular-nums">
+              <div className="mt-1.5 font-sans text-lg font-semibold tabular-nums">
                 {segmentEffort.riderPowerWatts.toFixed(0)} W
               </div>
               <div className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
@@ -424,7 +424,7 @@ export function EnginePhysicsSandbox() {
                 <Gauge className="h-3.5 w-3.5 text-cyan-accent" />
                 Minute Ventilation
               </div>
-              <div className="mt-1.5 font-mono text-lg font-semibold tabular-nums">
+              <div className="mt-1.5 font-sans text-lg font-semibold tabular-nums">
                 {segPoll ? `${segPoll.veLMin.toFixed(1)} L/min` : '—'}
               </div>
               <div className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
@@ -438,7 +438,7 @@ export function EnginePhysicsSandbox() {
                 <Wind className="h-3.5 w-3.5 text-emerald-400" />
                 Est. Segment PM2.5
               </div>
-              <div className="mt-1.5 font-mono text-lg font-semibold tabular-nums">
+              <div className="mt-1.5 font-sans text-lg font-semibold tabular-nums">
                 {loadingEnv
                   ? '...'
                   : segPoll?.estimatedPm25UgM3 !== null && segPoll?.estimatedPm25UgM3 !== undefined
@@ -458,7 +458,7 @@ export function EnginePhysicsSandbox() {
                 <Wind className="h-3.5 w-3.5 text-orange-400" />
                 Inhaled Dose / km
               </div>
-              <div className="mt-1.5 font-mono text-lg font-semibold tabular-nums">
+              <div className="mt-1.5 font-sans text-lg font-semibold tabular-nums">
                 {pollutionSummary.dosePerKmUg !== null
                   ? `${pollutionSummary.dosePerKmUg.toFixed(2)} µg`
                   : '—'}
@@ -476,7 +476,7 @@ export function EnginePhysicsSandbox() {
                 <ShieldCheck className="h-3.5 w-3.5 text-sky-400" />
                 Data Confidence
               </div>
-              <div className="mt-1.5 font-mono text-lg font-semibold tabular-nums">
+              <div className="mt-1.5 font-sans text-lg font-semibold tabular-nums">
                 {confidence.score} / 100
               </div>
               <div className="mt-0.5 text-[11px] text-muted-foreground capitalize">
@@ -495,7 +495,7 @@ export function EnginePhysicsSandbox() {
             <div className="rounded-xl border border-border bg-elevated p-3.5">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-xs font-medium">Layer 2 Microenvironment Factors</span>
-                <span className="font-mono text-[11px] text-cyan-accent tabular-nums">
+                <span className="font-sans text-[11px] text-cyan-accent tabular-nums">
                   multiplier ×{segPoll?.microenvironment.multiplier.toFixed(3) ?? '1.000'}
                 </span>
               </div>
@@ -507,7 +507,7 @@ export function EnginePhysicsSandbox() {
                   >
                     <span className="text-muted-foreground">{f.reason}</span>
                     <span
-                      className={`font-mono font-semibold tabular-nums ${
+                      className={`font-sans font-semibold tabular-nums ${
                         f.effect > 0 ? 'text-amber-300' : 'text-emerald-300'
                       }`}
                     >
@@ -548,7 +548,7 @@ export function EnginePhysicsSandbox() {
                       key={w.departureIso}
                       className="flex items-center gap-2 rounded bg-surface px-2.5 py-1.5 text-[11px]"
                     >
-                      <span className="w-16 shrink-0 font-mono text-foreground tabular-nums">
+                      <span className="w-16 shrink-0 font-sans text-foreground tabular-nums">
                         {w.localLabel}
                       </span>
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-elevated">
@@ -559,17 +559,17 @@ export function EnginePhysicsSandbox() {
                           style={{ width: `${w.recommendationScore}%` }}
                         />
                       </div>
-                      <span className="w-10 text-right font-mono tabular-nums text-foreground">
+                      <span className="w-10 text-right font-sans tabular-nums text-foreground">
                         {Math.round(w.recommendationScore)}
                       </span>
-                      <span className="w-20 text-right font-mono text-muted-foreground tabular-nums">
+                      <span className="w-20 text-right font-sans text-muted-foreground tabular-nums">
                         {w.predictedPm25UgM3 !== null ? `${w.predictedPm25UgM3} µg` : '—'}
                       </span>
                     </div>
                   ))}
                   {worstWindow ? (
                     <div className="mt-2 flex items-center gap-2 rounded border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-[11px]">
-                      <span className="w-16 shrink-0 font-mono text-amber-200 tabular-nums">
+                      <span className="w-16 shrink-0 font-sans text-amber-200 tabular-nums">
                         {worstWindow.localLabel}
                       </span>
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface">
@@ -578,10 +578,10 @@ export function EnginePhysicsSandbox() {
                           style={{ width: `${worstWindow.recommendationScore}%` }}
                         />
                       </div>
-                      <span className="w-10 text-right font-mono tabular-nums text-amber-200">
+                      <span className="w-10 text-right font-sans tabular-nums text-amber-200">
                         {Math.round(worstWindow.recommendationScore)}
                       </span>
-                      <span className="w-20 text-right font-mono text-amber-200/80 tabular-nums">
+                      <span className="w-20 text-right font-sans text-amber-200/80 tabular-nums">
                         {worstWindow.predictedPm25UgM3 !== null
                           ? `${worstWindow.predictedPm25UgM3} µg`
                           : '—'}

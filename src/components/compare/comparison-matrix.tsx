@@ -528,7 +528,7 @@ export function ComparisonMatrix({
                             <td
                               key={r.route.id}
                               onClick={() => onSelectRoute(r.route.id)}
-                              className={`cursor-pointer px-3 py-2 font-mono tabular-nums ${
+                              className={`cursor-pointer px-3 py-2 font-sans tabular-nums ${
                                 isSel ? 'bg-[var(--brand-soft)]/45' : ''
                               } ${
                                 isBest
@@ -566,7 +566,7 @@ export function ComparisonMatrix({
                     {rows.map((row) => (
                       <div key={row.label} className="flex items-baseline justify-between gap-3 py-1.5">
                         <dt className="text-[11px] text-muted-foreground">{row.label}</dt>
-                        <dd className="text-right font-mono text-[11px] font-medium tabular-nums text-foreground">
+                        <dd className="text-right font-sans text-[11px] font-medium tabular-nums text-foreground">
                           {row.value(r)}
                         </dd>
                       </div>
