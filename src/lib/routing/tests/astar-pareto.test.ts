@@ -15,6 +15,7 @@ import {
   precomputeEdgeContext,
   snapToNearestRoutableNode,
   strictlyDominates,
+  summarizeGraphAccess,
 } from '@/lib/routing';
 import type {
   AvoidZone,
@@ -316,6 +317,23 @@ describe('Module A — Multi-Objective A*, Pareto Frontier, Loops & Detours', ()
     expect(
       classifyEdgeAccess({ highway: 'construction', access: 'no', bicycle: 'yes' }),
     ).toMatchObject({ status: 'excluded', reason: 'construction_closed', closureExcluded: true });
+
+    // 7. Missing bicycle/foot/construction keys (legacy fixtures) never allow unpermitted footways
+    expect(
+      classifyEdgeAccess({ highway: 'footway', cycleway: null }),
+    ).toMatchObject({ status: 'excluded', reason: 'footway_unpermitted' });
+    expect(
+      classifyEdgeAccess({ highway: 'footway', cycleway: 'lane' }),
+    ).toMatchObject({ status: 'routable', reason: 'allowed', legacyCyclewayFallback: true });
+
+    const legacySummary = summarizeGraphAccess([
+      { highway: 'footway', cycleway: null },
+      { highway: 'footway', cycleway: 'lane' },
+    ]);
+    expect(legacySummary.excludedFootwayPedestrian).toBe(1);
+    expect(legacySummary.legacyCyclewayFallbackEdges).toBe(1);
+    expect(legacySummary.missingTagCounts).toEqual({ bicycle: 2, foot: 2, construction: 2 });
+    expect(legacySummary.legacyFixtureWarning).toContain('Legacy pre-cached fixture omits');
 
     // Graph-level Tarjan SCC + A* + dismount walk-speed (~4.5 km/h) verification on synthetic graph
     const syntheticFixture: CityGraphFixture = {

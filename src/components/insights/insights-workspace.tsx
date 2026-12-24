@@ -17,9 +17,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  buildSampleDemoTrips,
+  clearSampleDemoTrips,
   computeCityInfrastructureStats,
   computePersonalAnalytics,
+  loadSampleDemoTripsIdempotent,
   type CityInfrastructureStats,
 } from '@/lib/analytics/city-insights';
 import { CITIES, CITY_LIST } from '@/lib/constants';
@@ -152,21 +153,19 @@ export function InsightsWorkspace() {
 
   const handleLoadSample = async () => {
     const repo = getClientRepository();
-    const samples = buildSampleDemoTrips();
-    for (const s of samples) {
-      await repo.saveJourney(s);
-    }
+    const { addedCount } = await loadSampleDemoTripsIdempotent(repo);
     await refreshPersonal();
-    setToast('Loaded 12 deterministic sample demo trips (explicitly tagged "sample-demo").');
+    setToast(
+      addedCount > 0
+        ? `Loaded ${addedCount} deterministic sample demo trips (explicitly tagged "sample-demo").`
+        : 'Sample 12-trip demo dataset is already loaded.',
+    );
     window.setTimeout(() => setToast(null), 4000);
   };
 
   const handleClearSample = async () => {
     const repo = getClientRepository();
-    const sampleIds = journeys.filter((j) => j.tags.includes('sample-demo')).map((j) => j.id);
-    for (const id of sampleIds) {
-      await repo.deleteSavedJourney(id);
-    }
+    await clearSampleDemoTrips(repo);
     await refreshPersonal();
     setToast('Removed sample demo trips.');
     window.setTimeout(() => setToast(null), 3500);
@@ -256,9 +255,18 @@ export function InsightsWorkspace() {
               )}
             </div>
             <div className="flex gap-2">
-              <Button size="sm" variant="secondary" onClick={() => void handleLoadSample()}>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={personal.containsSampleData}
+                onClick={() => void handleLoadSample()}
+              >
                 <Plus className="h-3.5 w-3.5" />
-                <span>Load Sample 12-Trip Demo History</span>
+                <span>
+                  {personal.containsSampleData
+                    ? 'Sample Data Loaded'
+                    : 'Load Sample 12-Trip Demo History'}
+                </span>
               </Button>
               {personal.containsSampleData ? (
                 <Button size="sm" variant="outline" onClick={() => void handleClearSample()}>

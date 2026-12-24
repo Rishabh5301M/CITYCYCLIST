@@ -86,5 +86,36 @@ describe('Compare Page Pure Helpers', () => {
     const radar = buildNormalizedRadarData(suite.alternatives);
     expect(radar.data).toHaveLength(5);
     expect(radar.series.length).toBeLessThanOrEqual(4);
+
+    // High-PM2.5 inputs (>= 300 µg/m³) must yield finite 0–100 Radar values across all 5 axes
+    const highPmAlts = suite.alternatives.map((alt) => ({
+      ...alt,
+      pollutionSummary: {
+        ...alt.pollutionSummary,
+        avgPm25UgM3: 320,
+      },
+      route: {
+        ...alt.route,
+        normalizedScores: {
+          ...alt.route.normalizedScores,
+          cleanAir: 0,
+        },
+      },
+    }));
+    const highPmRadar = buildNormalizedRadarData(highPmAlts);
+    expect(highPmRadar.data).toHaveLength(5);
+    for (const row of highPmRadar.data) {
+      for (const s of highPmRadar.series) {
+        const val = row[s.id];
+        expect(typeof val).toBe('number');
+        expect(Number.isFinite(val)).toBe(true);
+        expect(val as number).toBeGreaterThanOrEqual(0);
+        expect(val as number).toBeLessThanOrEqual(100);
+        if (row.subject === 'Clean Air') {
+          expect(val as number).toBeGreaterThan(0);
+        }
+      }
+    }
+    expect(new Set(highPmRadar.series.map((s) => s.label)).size).toBe(highPmRadar.series.length);
   });
 });

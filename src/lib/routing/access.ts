@@ -116,6 +116,7 @@ export function classifyEdgeAccess(edge: AccessTagInput): EdgeAccessClassificati
   }
 
   // 5. footway / pedestrian -> routable ONLY when bicycle access is explicitly permitted
+  let legacyCyclewayFallback = false;
   if (hw === 'footway' || hw === 'pedestrian') {
     const legacyCyclewayPermit =
       edge.bicycle === undefined && hasPermittedCyclewayTag(edge.cycleway);
@@ -127,6 +128,9 @@ export function classifyEdgeAccess(edge: AccessTagInput): EdgeAccessClassificati
         closureExcluded: false,
       };
     }
+    if (!bicyclePermitted && legacyCyclewayPermit) {
+      legacyCyclewayFallback = true;
+    }
   }
 
   return {
@@ -134,6 +138,7 @@ export function classifyEdgeAccess(edge: AccessTagInput): EdgeAccessClassificati
     reason: 'allowed',
     isDismount: false,
     closureExcluded: false,
+    ...(legacyCyclewayFallback ? { legacyCyclewayFallback: true } : {}),
   };
 }
 
@@ -143,17 +148,38 @@ export function summarizeGraphAccess(edges: AccessTagInput[]): GraphAccessDiagno
   let excludedFootwayPedestrian = 0;
   let excludedConstructionClosed = 0;
   let dismountEdges = 0;
-  let hasSerializedBicycleTag = false;
+  let legacyCyclewayFallbackEdges = 0;
+  let missingBicycle = 0;
+  let missingFoot = 0;
+  let missingConstruction = 0;
 
   for (const e of edges) {
-    if (e.bicycle !== undefined) hasSerializedBicycleTag = true;
+    if (e.bicycle === undefined) missingBicycle += 1;
+    if (e.foot === undefined) missingFoot += 1;
+    if (e.construction === undefined) missingConstruction += 1;
+
     const cls = classifyEdgeAccess(e);
     if (cls.reason === 'bicycle_no') excludedBicycleNo += 1;
     else if (cls.reason === 'access_restricted') excludedAccessRestricted += 1;
     else if (cls.reason === 'footway_unpermitted') excludedFootwayPedestrian += 1;
     else if (cls.reason === 'construction_closed') excludedConstructionClosed += 1;
     else if (cls.reason === 'bicycle_dismount') dismountEdges += 1;
+    if (cls.legacyCyclewayFallback) legacyCyclewayFallbackEdges += 1;
   }
+
+  const missingAnyLegacyKeys =
+    edges.length > 0 &&
+    (missingBicycle === edges.length ||
+      missingFoot === edges.length ||
+      missingConstruction === edges.length);
+
+  const legacyFixtureWarning = missingAnyLegacyKeys
+    ? `Legacy pre-cached fixture omits raw bicycle/foot/construction keys on ${missingBicycle}/${edges.length} edges; unpermitted footways without cycleway tags are excluded${
+        legacyCyclewayFallbackEdges > 0
+          ? ` and ${legacyCyclewayFallbackEdges} footway/pedestrian edge(s) rely on legacy cycleway-tag fallback`
+          : ''
+      }. Rebuild with \`npm.cmd run data:build\` for full OSM access tags.`
+    : null;
 
   return {
     excludedBicycleNo,
@@ -161,7 +187,14 @@ export function summarizeGraphAccess(edges: AccessTagInput[]): GraphAccessDiagno
     excludedFootwayPedestrian,
     excludedConstructionClosed,
     dismountEdges,
-    missingAccessTagsNote: hasSerializedBicycleTag
+    legacyCyclewayFallbackEdges,
+    missingTagCounts: {
+      bicycle: missingBicycle,
+      foot: missingFoot,
+      construction: missingConstruction,
+    },
+    legacyFixtureWarning,
+    missingAccessTagsNote: !missingAnyLegacyKeys
       ? 'Full OSM bicycle, access, foot, and construction tags evaluated.'
       : 'Pre-cached corridor JSON omits raw `bicycle`, `foot`, and `construction` tags; rebuild with `npm.cmd run data:build` for full tag coverage. Runtime classifier still excludes `access=private/no`, `highway=construction`, and unpermitted `footway/pedestrian` edges.',
   };

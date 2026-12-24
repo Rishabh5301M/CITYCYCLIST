@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cityIdSchema, loadCityGraphFixture } from '@/lib/data/city-graph';
 import { CACHE_TTLS } from '@/lib/constants';
+import { summarizeGraphAccess } from '@/lib/routing/access';
 
 export const runtime = 'nodejs';
 
@@ -34,7 +35,9 @@ export async function GET(request: Request) {
       );
     }
 
-    const payload = summaryOnly ? { meta: fixture.meta } : fixture;
+    const payload = summaryOnly
+      ? { meta: fixture.meta, accessDiagnostics: summarizeGraphAccess(fixture.edges) }
+      : fixture;
     return NextResponse.json(payload, {
       status: 200,
       headers: {

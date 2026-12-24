@@ -281,18 +281,39 @@ export function buildNormalizedRadarData(routes: RoutedAlternative[]): {
   series: Array<{ id: string; label: string; color: string }>;
 } {
   const top = routes.slice(0, 4);
-  const series = top.map((r) => ({
-    id: r.route.id,
-    label: r.route.label,
-    color: r.route.color,
-  }));
+  const labelCounts = new Map<string, number>();
+  for (const r of top) {
+    labelCounts.set(r.route.label, (labelCounts.get(r.route.label) ?? 0) + 1);
+  }
+  const seenLabels = new Map<string, number>();
+  const series = top.map((r) => {
+    const total = labelCounts.get(r.route.label) ?? 1;
+    const occ = (seenLabels.get(r.route.label) ?? 0) + 1;
+    seenLabels.set(r.route.label, occ);
+    const label = total > 1 ? `${r.route.label} (${occ})` : r.route.label;
+    return {
+      id: r.route.id,
+      label,
+      color: r.route.color,
+    };
+  });
+
+  const clamp0100 = (v: number): number =>
+    Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : 0;
+
+  const cleanAirScore = (r: RoutedAlternative): number => {
+    const pm25 = r.pollutionSummary.avgPm25UgM3;
+    if (pm25 === null || !Number.isFinite(pm25)) return 50;
+    // Continuous exponential scaling so high-PM2.5 cities remain distinguishable instead of clamping all routes to 0
+    return Math.max(1, Math.min(100, Math.round(100 * Math.exp(-pm25 / 180))));
+  };
 
   const axes: Array<{ subject: string; value: (r: RoutedAlternative) => number }> = [
-    { subject: 'Speed', value: (r) => Math.round(r.route.normalizedScores.speed * 100) },
-    { subject: 'Clean Air', value: (r) => Math.round(r.route.normalizedScores.cleanAir * 100) },
-    { subject: 'Flatness', value: (r) => Math.round(r.route.normalizedScores.lowClimbing * 100) },
-    { subject: 'Safety', value: (r) => Math.round(r.safetySummary.avgScore) },
-    { subject: 'Shade', value: (r) => Math.round(r.thermalSummary.avgShadeFraction * 100) },
+    { subject: 'Speed', value: (r) => clamp0100(r.route.normalizedScores.speed * 100) },
+    { subject: 'Clean Air', value: cleanAirScore },
+    { subject: 'Flatness', value: (r) => clamp0100(r.route.normalizedScores.lowClimbing * 100) },
+    { subject: 'Safety', value: (r) => clamp0100(r.safetySummary.avgScore) },
+    { subject: 'Shade', value: (r) => clamp0100(r.thermalSummary.avgShadeFraction * 100) },
   ];
 
   const data = axes.map((ax) => {

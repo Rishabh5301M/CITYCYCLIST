@@ -8,6 +8,7 @@ import {
   ErrorBar,
   PolarAngleAxis,
   PolarGrid,
+  PolarRadiusAxis,
   Radar,
   RadarChart,
   ResponsiveContainer,
@@ -527,25 +528,40 @@ export function ComparisonMatrix({
           </button>
         </CardHeader>
         {showRadar ? (
-          <CardContent className="h-[280px] pt-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={radar.data}>
-                <PolarGrid stroke="#1F2E4A" />
-                <PolarAngleAxis dataKey="subject" stroke="#94A3B8" fontSize={11} />
-                <Tooltip contentStyle={{ backgroundColor: '#0E1626', border: '1px solid #1F2E4A', borderRadius: 8, fontSize: 11 }} />
-                {radar.series.map((s) => (
-                  <Radar
-                    key={s.id}
-                    name={s.label}
-                    dataKey={s.id}
-                    stroke={s.color}
-                    fill={s.color}
-                    fillOpacity={0.14}
-                    strokeWidth={2}
+          <CardContent className="space-y-2 pt-0">
+            <p className="text-[11px] text-muted-foreground">
+              Normalized 0–100 desirability (higher is better). Clean Air uses exponential scaling
+              so route differences remain visible even under high regional PM2.5.
+            </p>
+            <div className="h-[260px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <RadarChart data={radar.data}>
+                  <PolarGrid stroke="#1F2E4A" />
+                  <PolarAngleAxis dataKey="subject" stroke="#94A3B8" fontSize={11} />
+                  <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 9, fill: '#64748B' }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#0E1626',
+                      border: '1px solid #1F2E4A',
+                      borderRadius: 8,
+                      fontSize: 11,
+                    }}
+                    formatter={(value) => [`${value}/100`, undefined]}
                   />
-                ))}
-              </RadarChart>
-            </ResponsiveContainer>
+                  {radar.series.map((s) => (
+                    <Radar
+                      key={s.id}
+                      name={s.label}
+                      dataKey={s.id}
+                      stroke={s.color}
+                      fill={s.color}
+                      fillOpacity={0.14}
+                      strokeWidth={2}
+                    />
+                  ))}
+                </RadarChart>
+              </ResponsiveContainer>
+            </div>
           </CardContent>
         ) : null}
       </Card>

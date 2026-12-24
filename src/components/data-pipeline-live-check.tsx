@@ -21,6 +21,7 @@ import type {
   CityId,
   DataProvenance,
   EnvCacheSnapshot,
+  GraphAccessDiagnostics,
   StationLookupResult,
 } from '@/types/citycyclist';
 
@@ -36,6 +37,7 @@ interface CityStatusState {
   cityId: CityId;
   loading: boolean;
   graphMeta: CityGraphFixtureMeta | null;
+  accessDiagnostics: GraphAccessDiagnostics | null;
   graphError: string | null;
   env: EnvApiPayload | null;
   envError: string | null;
@@ -92,6 +94,7 @@ export function DataPipelineLiveCheck() {
       cityId: 'delhi',
       loading: true,
       graphMeta: null,
+      accessDiagnostics: null,
       graphError: null,
       env: null,
       envError: null,
@@ -102,6 +105,7 @@ export function DataPipelineLiveCheck() {
       cityId: 'san-francisco',
       loading: true,
       graphMeta: null,
+      accessDiagnostics: null,
       graphError: null,
       env: null,
       envError: null,
@@ -112,6 +116,7 @@ export function DataPipelineLiveCheck() {
       cityId: 'bengaluru',
       loading: true,
       graphMeta: null,
+      accessDiagnostics: null,
       graphError: null,
       env: null,
       envError: null,
@@ -139,15 +144,18 @@ export function DataPipelineLiveCheck() {
         ]);
 
         let graphMeta: CityGraphFixtureMeta | null = null;
+        let accessDiagnostics: GraphAccessDiagnostics | null = null;
         let graphError: string | null = null;
         if (graphOutcome.status === 'fulfilled') {
           const data = (await graphOutcome.value.json().catch(() => null)) as {
             meta?: CityGraphFixtureMeta;
+            accessDiagnostics?: GraphAccessDiagnostics;
             error?: string;
             hint?: string;
           } | null;
           if (graphOutcome.value.ok && data?.meta) {
             graphMeta = data.meta;
+            accessDiagnostics = data.accessDiagnostics ?? null;
           } else {
             graphError = [data?.error ?? `HTTP ${graphOutcome.value.status}`, data?.hint]
               .filter(Boolean)
@@ -193,6 +201,7 @@ export function DataPipelineLiveCheck() {
             cityId: city.id,
             loading: false,
             graphMeta,
+            accessDiagnostics,
             graphError,
             env,
             envError,
@@ -322,6 +331,11 @@ export function DataPipelineLiveCheck() {
                           ({gm.connectedComponents.count} components)
                         </div>
                         <div>Fetched: {new Date(gm.fetchedAt).toLocaleString()}</div>
+                        {state.accessDiagnostics?.legacyFixtureWarning ? (
+                          <div className="mt-1.5 rounded border border-amber-500/30 bg-amber-500/10 p-1.5 text-[10px] text-amber-800 dark:text-amber-200">
+                            {state.accessDiagnostics.legacyFixtureWarning}
+                          </div>
+                        ) : null}
                       </div>
                     </>
                   ) : (

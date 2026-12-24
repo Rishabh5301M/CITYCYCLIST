@@ -276,7 +276,7 @@ function buildOverpassQuery(bbox: BoundingBox): string {
 (
   way["highway"~"^(cycleway|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|pedestrian|path|track|steps)$"](${bb});
   way["highway"="service"]["service"!~"^(parking_aisle|driveway|alley)$"](${bb});
-  way["highway"="footway"]["bicycle"~"^(yes|designated|permissive)$"](${bb});
+  way["highway"="footway"]["bicycle"~"^(yes|designated|permissive|dismount)$"](${bb});
   way["leisure"~"^(park|garden|nature_reserve)$"](${bb});
   node["amenity"~"^(bicycle_parking|bicycle_repair_station|bicycle_rental|drinking_water|toilets|hospital|clinic)$"](${bb});
   node["shop"="bicycle"](${bb});

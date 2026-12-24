@@ -189,6 +189,102 @@ export function EnvironmentWorkspace() {
   const indiaNaqi = isIndia ? computeIndiaNaqiPm25(current?.pm25UgM3 ?? null, envProv) : null;
   const heatStress = classifyHeatStress(current?.apparentTemperatureC ?? current?.temperatureC ?? null);
 
+  const activeSnapshot = React.useMemo(() => {
+    const fmtVal = (v: number | null | undefined, digits = 1): string =>
+      v !== null && v !== undefined && Number.isFinite(v) ? v.toFixed(digits) : 'Unknown';
+
+    switch (metric) {
+      case 'pm25':
+        return {
+          title: 'CAMS PM2.5',
+          value: fmtVal(current?.pm25UgM3, 1),
+          unit: current?.pm25UgM3 !== null && current?.pm25UgM3 !== undefined ? 'µg/m³' : '',
+          provenance: (current?.pm25UgM3 !== null && current?.pm25UgM3 !== undefined ? envProv : 'unknown') as DataProvenance,
+          note: 'Open-Meteo CAMS (~45 km grid)',
+          showProxySubCard: true,
+        };
+      case 'pm10':
+        return {
+          title: 'CAMS PM10',
+          value: fmtVal(current?.pm10, 1),
+          unit: current?.pm10 !== null && current?.pm10 !== undefined ? 'µg/m³' : '',
+          provenance: (current?.pm10 !== null && current?.pm10 !== undefined ? envProv : 'unknown') as DataProvenance,
+          note: 'Open-Meteo CAMS coarse particulates (~45 km grid)',
+          showProxySubCard: false,
+        };
+      case 'no2':
+        return {
+          title: 'CAMS NO₂',
+          value: fmtVal(current?.no2, 1),
+          unit: current?.no2 !== null && current?.no2 !== undefined ? 'µg/m³' : '',
+          provenance: (current?.no2 !== null && current?.no2 !== undefined ? envProv : 'unknown') as DataProvenance,
+          note: 'Open-Meteo CAMS nitrogen dioxide (~45 km grid)',
+          showProxySubCard: false,
+        };
+      case 'o3':
+        return {
+          title: 'CAMS O₃',
+          value: fmtVal(current?.o3, 1),
+          unit: current?.o3 !== null && current?.o3 !== undefined ? 'µg/m³' : '',
+          provenance: (current?.o3 !== null && current?.o3 !== undefined ? envProv : 'unknown') as DataProvenance,
+          note: 'Open-Meteo CAMS surface ozone (~45 km grid)',
+          showProxySubCard: false,
+        };
+      case 'co':
+        return {
+          title: 'CAMS CO',
+          value: fmtVal(current?.co, 0),
+          unit: current?.co !== null && current?.co !== undefined ? 'µg/m³' : '',
+          provenance: (current?.co !== null && current?.co !== undefined ? envProv : 'unknown') as DataProvenance,
+          note: 'Open-Meteo CAMS carbon monoxide (~45 km grid)',
+          showProxySubCard: false,
+        };
+      case 'aqi':
+        if (isIndia) {
+          return {
+            title: 'Forecast Indicator (Proxy)',
+            value: indiaNaqi && indiaNaqi.aqi !== null ? `${indiaNaqi.aqi}` : 'Unknown',
+            unit: indiaNaqi?.category ?? '',
+            provenance: (indiaNaqi && indiaNaqi.aqi !== null ? envProv : 'unknown') as DataProvenance,
+            note: 'Proxy — not official CPCB AQI (Obs 24h CPCB: null)',
+            showProxySubCard: true,
+          };
+        }
+        return {
+          title: 'US / EU AQI',
+          value:
+            current?.usAqi !== null && current?.usAqi !== undefined ? `${current.usAqi}` : 'Unknown',
+          unit: current?.europeanAqi !== null && current?.europeanAqi !== undefined ? `EU ${current.europeanAqi}` : '',
+          provenance: (current?.usAqi !== null && current?.usAqi !== undefined ? envProv : 'unknown') as DataProvenance,
+          note: 'Open-Meteo modelled AQI forecast',
+          showProxySubCard: false,
+        };
+      case 'temp':
+        return {
+          title: 'Temp & Heat Proxy',
+          value: fmtVal(current?.apparentTemperatureC ?? current?.temperatureC, 1),
+          unit:
+            current?.apparentTemperatureC !== null && current?.apparentTemperatureC !== undefined
+              ? '°C feels-like'
+              : current?.temperatureC !== null && current?.temperatureC !== undefined
+                ? '°C'
+                : '',
+          provenance: (current?.temperatureC !== null && current?.temperatureC !== undefined ? envProv : 'unknown') as DataProvenance,
+          note: `Air ${fmtVal(current?.temperatureC, 1)}°C · Heat stress: ${heatStress.level}`,
+          showProxySubCard: false,
+        };
+      case 'wind':
+        return {
+          title: 'Wind & Precip',
+          value: fmtVal(current?.windSpeedKmh, 1),
+          unit: current?.windSpeedKmh !== null && current?.windSpeedKmh !== undefined ? 'km/h' : '',
+          provenance: (current?.windSpeedKmh !== null && current?.windSpeedKmh !== undefined ? envProv : 'unknown') as DataProvenance,
+          note: `Dir ${current?.windDirectionDeg !== null && current?.windDirectionDeg !== undefined ? `${current.windDirectionDeg}°` : 'Unknown'} · Rain prob ${current?.precipitationProbabilityPct !== null && current?.precipitationProbabilityPct !== undefined ? `${current.precipitationProbabilityPct}%` : 'Unknown'}`,
+          showProxySubCard: false,
+        };
+    }
+  }, [metric, current, envProv, isIndia, indiaNaqi, heatStress]);
+
   const chartData = React.useMemo(() => {
     const nowMs = Date.now();
     let closestIdx = 0;
@@ -354,11 +450,9 @@ export function EnvironmentWorkspace() {
           {/* Current Snapshot */}
           <Card>
             <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm">Current Snapshot</CardTitle>
-                <Badge variant="outline" className="text-[10px]">
-                  {isIndia ? 'Forecast Indicator (Proxy)' : 'US / EU AQI'}
-                </Badge>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-sm">Current Snapshot · {activeMetric.label}</CardTitle>
+                <ProvenanceBadge provenance={activeSnapshot.provenance} />
               </div>
               <CardDescription className="text-[11px]">
                 {loading
@@ -368,66 +462,80 @@ export function EnvironmentWorkspace() {
                     : 'Awaiting feed'}
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-lg border border-border bg-elevated p-2.5">
-                <div className="text-[10px] text-muted-foreground">CAMS PM2.5</div>
-                <div className="mt-0.5 font-mono text-base font-semibold text-foreground tabular-nums">
-                  {current?.pm25UgM3 !== null && current?.pm25UgM3 !== undefined
-                    ? `${current.pm25UgM3.toFixed(1)}`
-                    : '—'}{' '}
-                  <span className="text-[10px] font-normal text-muted-foreground">µg/m³</span>
-                </div>
-              </div>
-              <div className="rounded-lg border border-border bg-elevated p-2.5">
-                <div className="text-[10px] text-muted-foreground">
-                  {isIndia ? 'Forecast Indicator (Proxy)' : 'US / EU AQI'}
-                </div>
-                <div className="mt-0.5 font-mono text-base font-semibold text-cc-accent tabular-nums">
-                  {indiaNaqi && indiaNaqi.aqi !== null
-                    ? `${indiaNaqi.aqi}`
-                    : current?.usAqi !== null && current?.usAqi !== undefined
-                      ? `${current.usAqi}`
-                      : '—'}{' '}
-                  <span className="font-sans text-[10px] font-normal text-muted-foreground">
-                    {indiaNaqi?.category ?? `EU ${current?.europeanAqi ?? '—'}`}
+            <CardContent className="space-y-2 text-xs">
+              {/* Primary Hero Metric synced to active tab */}
+              <div className="rounded-lg border border-border bg-elevated p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-muted-foreground">
+                    {activeSnapshot.title}
                   </span>
                 </div>
-                {isIndia ? (
-                  <div className="mt-0.5 text-[10px] text-muted-foreground">
-                    Proxy — not official CPCB AQI (Obs CPCB: null)
+                <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
+                  {activeSnapshot.value}{' '}
+                  {activeSnapshot.unit ? (
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {activeSnapshot.unit}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="mt-1 text-[11px] text-muted-foreground">{activeSnapshot.note}</div>
+              </div>
+
+              {/* Supporting Contextual Tiles */}
+              <div className="grid grid-cols-2 gap-2">
+                {activeSnapshot.showProxySubCard && metric !== 'aqi' ? (
+                  <div className="col-span-2 rounded-lg border border-border bg-elevated p-2.5">
+                    <div className="text-[10px] text-muted-foreground">
+                      {isIndia ? 'Forecast Indicator (Proxy)' : 'US / EU AQI'}
+                    </div>
+                    <div className="mt-0.5 font-mono text-base font-semibold text-cc-accent tabular-nums">
+                      {indiaNaqi && indiaNaqi.aqi !== null
+                        ? `${indiaNaqi.aqi}`
+                        : current?.usAqi !== null && current?.usAqi !== undefined
+                          ? `${current.usAqi}`
+                          : 'Unknown'}{' '}
+                      <span className="font-sans text-[10px] font-normal text-muted-foreground">
+                        {indiaNaqi?.category ?? `EU ${current?.europeanAqi ?? '—'}`}
+                      </span>
+                    </div>
+                    {isIndia ? (
+                      <div className="mt-0.5 text-[10px] text-muted-foreground">
+                        Proxy — not official CPCB AQI (Obs CPCB: null)
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
-              </div>
-              <div className="rounded-lg border border-border bg-elevated p-2.5">
-                <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                  <Thermometer className="h-3 w-3 text-amber-400" />
-                  Temp / Feels
+                <div className="rounded-lg border border-border bg-elevated p-2.5">
+                  <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <Thermometer className="h-3 w-3 text-amber-400" />
+                    Temp / Feels
+                  </div>
+                  <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                    {current?.temperatureC !== null && current?.temperatureC !== undefined
+                      ? `${current.temperatureC.toFixed(1)}°C`
+                      : 'Unknown'}{' '}
+                    <span className="font-normal text-muted-foreground">
+                      ({current?.apparentTemperatureC?.toFixed(0) ?? '—'}°)
+                    </span>
+                  </div>
                 </div>
-                <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
-                  {current?.temperatureC !== null && current?.temperatureC !== undefined
-                    ? `${current.temperatureC.toFixed(1)}°C`
-                    : '—'}{' '}
-                  <span className="font-normal text-muted-foreground">
-                    ({current?.apparentTemperatureC?.toFixed(0) ?? '—'}°)
-                  </span>
-                </div>
-              </div>
-              <div className="rounded-lg border border-border bg-elevated p-2.5">
-                <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                  <Wind className="h-3 w-3 text-sky-400" />
-                  Wind / Rain
-                </div>
-                <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
-                  {current?.windSpeedKmh !== null && current?.windSpeedKmh !== undefined
-                    ? `${current.windSpeedKmh.toFixed(1)} km/h`
-                    : '—'}{' '}
-                  <span className="font-normal text-muted-foreground">
-                    ·{' '}
-                    {current?.precipitationProbabilityPct !== null &&
-                    current?.precipitationProbabilityPct !== undefined
-                      ? `${current.precipitationProbabilityPct}%`
-                      : '—'}
-                  </span>
+                <div className="rounded-lg border border-border bg-elevated p-2.5">
+                  <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <Wind className="h-3 w-3 text-sky-400" />
+                    Wind / Rain
+                  </div>
+                  <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                    {current?.windSpeedKmh !== null && current?.windSpeedKmh !== undefined
+                      ? `${current.windSpeedKmh.toFixed(1)} km/h`
+                      : 'Unknown'}{' '}
+                    <span className="font-normal text-muted-foreground">
+                      ·{' '}
+                      {current?.precipitationProbabilityPct !== null &&
+                      current?.precipitationProbabilityPct !== undefined
+                        ? `${current.precipitationProbabilityPct}%`
+                        : '—'}
+                    </span>
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -620,7 +728,7 @@ export function EnvironmentWorkspace() {
                   <div className="text-[11px] capitalize text-muted-foreground">
                     {h.highway.replaceAll('_', ' ')} · {Math.round(h.lengthM)} m seg
                   </div>
-                  <div className="font-mono text-[10px] text-amber-300">
+                  <div className="font-mono text-[10px] text-amber-800 dark:text-amber-300">
                     Building proxy: {Math.round(h.density * 100)}%
                   </div>
                 </CardContent>

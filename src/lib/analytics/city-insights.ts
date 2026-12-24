@@ -690,3 +690,56 @@ export function buildSampleDemoTrips(): Array<
     isFavorite: false,
   }));
 }
+
+export interface SampleTripRepoLike {
+  listSavedJourneys: () => Promise<SavedJourney[]>;
+  saveJourney: (
+    journey: Omit<SavedJourney, 'id' | 'createdAt' | 'updatedAt' | 'storageBackend'>,
+  ) => Promise<SavedJourney>;
+  deleteSavedJourney: (id: string) => Promise<unknown>;
+}
+
+/**
+ * Idempotently loads the 12 deterministic sample demo trips, skipping any
+ * already-present `sample-demo` entries so repeated clicks never duplicate rows.
+ */
+export async function loadSampleDemoTripsIdempotent(
+  repo: Pick<SampleTripRepoLike, 'listSavedJourneys' | 'saveJourney'>,
+): Promise<{ addedCount: number; skippedCount: number; totalSampleCount: number }> {
+  const samples = buildSampleDemoTrips();
+  const existing = await repo.listSavedJourneys();
+  const existingKeys = new Set(
+    existing
+      .filter((j) => j.tags.includes('sample-demo'))
+      .map((j) => `${j.cityId}|${j.profileId}|${j.name}`),
+  );
+
+  let addedCount = 0;
+  let skippedCount = 0;
+  for (const s of samples) {
+    const key = `${s.cityId}|${s.profileId}|${s.name}`;
+    if (existingKeys.has(key)) {
+      skippedCount += 1;
+      continue;
+    }
+    await repo.saveJourney(s);
+    existingKeys.add(key);
+    addedCount += 1;
+  }
+
+  return { addedCount, skippedCount, totalSampleCount: samples.length };
+}
+
+/**
+ * Removes only `sample-demo` entries while keeping all real user journeys intact.
+ */
+export async function clearSampleDemoTrips(
+  repo: Pick<SampleTripRepoLike, 'listSavedJourneys' | 'deleteSavedJourney'>,
+): Promise<number> {
+  const existing = await repo.listSavedJourneys();
+  const sampleIds = existing.filter((j) => j.tags.includes('sample-demo')).map((j) => j.id);
+  for (const id of sampleIds) {
+    await repo.deleteSavedJourney(id);
+  }
+  return sampleIds.length;
+}

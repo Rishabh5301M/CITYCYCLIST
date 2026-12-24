@@ -3,8 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildSampleDemoTrips,
+  clearSampleDemoTrips,
   computeCityInfrastructureStats,
   computePersonalAnalytics,
+  loadSampleDemoTripsIdempotent,
 } from '@/lib/analytics/city-insights';
 import type { CityGraphFixture, SavedJourney } from '@/types/citycyclist';
 
@@ -69,5 +71,51 @@ describe('Module H — City Insights Pure Analytics', () => {
     expect(res.totalInhaledDoseUg).toBeNull();
     expect(res.containsSampleData).toBe(true);
     expect(res.co2AvoidedVsCarGrams).toBeGreaterThan(0);
+  });
+
+  it('loads sample 12-trip history idempotently across repeated clicks and clears only sample entries', async () => {
+    const store: SavedJourney[] = [1, 2, 3].map((n) => ({
+      ...buildSampleDemoTrips()[0]!,
+      id: `user_trip_${n}`,
+      name: `Real User Ride ${n}`,
+      tags: ['commute'],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      storageBackend: 'local_storage',
+    }));
+    let seq = 0;
+    const mockRepo = {
+      listSavedJourneys: async () => [...store],
+      saveJourney: async (j: Omit<SavedJourney, 'id' | 'createdAt' | 'updatedAt' | 'storageBackend'>) => {
+        seq += 1;
+        const created: SavedJourney = {
+          ...j,
+          id: `saved_${seq}`,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          storageBackend: 'local_storage',
+        };
+        store.push(created);
+        return created;
+      },
+      deleteSavedJourney: async (id: string) => {
+        const idx = store.findIndex((item) => item.id === id);
+        if (idx >= 0) store.splice(idx, 1);
+      },
+    };
+
+    const first = await loadSampleDemoTripsIdempotent(mockRepo);
+    expect(first.addedCount).toBe(12);
+    expect(store).toHaveLength(15);
+
+    const second = await loadSampleDemoTripsIdempotent(mockRepo);
+    expect(second.addedCount).toBe(0);
+    expect(second.skippedCount).toBe(12);
+    expect(store).toHaveLength(15);
+
+    const removed = await clearSampleDemoTrips(mockRepo);
+    expect(removed).toBe(12);
+    expect(store).toHaveLength(3);
+    expect(store.every((j) => j.id.startsWith('user_trip_'))).toBe(true);
   });
 });

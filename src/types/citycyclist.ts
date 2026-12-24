@@ -1485,6 +1485,7 @@ export interface EdgeAccessClassification {
   reason: EdgeAccessReason;
   isDismount: boolean;
   closureExcluded: boolean;
+  legacyCyclewayFallback?: boolean;
 }
 
 export interface GraphAccessDiagnostics {
@@ -1493,6 +1494,13 @@ export interface GraphAccessDiagnostics {
   excludedFootwayPedestrian: number;
   excludedConstructionClosed: number;
   dismountEdges: number;
+  legacyCyclewayFallbackEdges?: number;
+  missingTagCounts?: {
+    bicycle: number;
+    foot: number;
+    construction: number;
+  };
+  legacyFixtureWarning?: string | null;
   missingAccessTagsNote: string;
 }
 
