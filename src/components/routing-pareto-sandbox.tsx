@@ -116,7 +116,7 @@ function CorridorSvgMap({
     : alternatives.slice(0, 6);
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-border bg-[#060A12]">
+    <div className="relative overflow-hidden rounded-xl border border-border bg-subtle">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="h-[240px] w-full"
@@ -166,18 +166,18 @@ function CorridorSvgMap({
           const color = wp.role === 'origin' ? '#22C55E' : '#F97316';
           return (
             <g key={wp.id}>
-              <circle cx={p.x} cy={p.y} r={5.5} fill={color} stroke="#070B14" strokeWidth={2} />
+              <circle cx={p.x} cy={p.y} r={5.5} fill={color} stroke="#101715" strokeWidth={2} />
             </g>
           );
         })}
       </svg>
 
       {!fixture ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#060A12]/80 text-xs text-muted-foreground">
+        <div className="absolute inset-0 flex items-center justify-center bg-surface/90 text-xs text-muted-foreground">
           Loading real OSM street graph into Web Worker...
         </div>
       ) : (
-        <div className="absolute bottom-2 left-2 rounded bg-[#070B14]/85 px-2 py-0.5 text-[10px] text-muted-foreground">
+        <div className="absolute bottom-2 left-2 rounded border border-border bg-surface px-2 py-0.5 text-[11px] text-muted-foreground">
           OSM {fixture.meta.nodeCount.toLocaleString()} nodes · {fixture.meta.edgeCount.toLocaleString()} edges
         </div>
       )}
@@ -381,7 +381,7 @@ export function RoutingParetoSandbox() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">
-            Routing &amp; Pareto Frontier Sandbox (Module A)
+            Routing &amp; Pareto Frontier Sandbox
           </h2>
           <p className="text-xs text-muted-foreground">
             Real Binary Min-Heap A* over cached OSM street graphs in a dedicated Web Worker with
@@ -626,7 +626,7 @@ export function RoutingParetoSandbox() {
                             />
                             <span className="font-medium text-foreground">{alt.route.label}</span>
                             {alt.winnerBadges.map((b) => (
-                              <Badge key={b} variant="default" className="px-1.5 py-0 text-[10px]">
+                              <Badge key={b} variant="default" className="px-1.5 py-0 text-[11px]">
                                 {b}
                               </Badge>
                             ))}
@@ -634,11 +634,11 @@ export function RoutingParetoSandbox() {
                         </td>
                         <td className="px-3 py-2">
                           {alt.route.isParetoOptimal ? (
-                            <Badge variant="measured" className="px-1.5 py-0 text-[10px]">
+                            <Badge variant="measured" className="px-1.5 py-0 text-[11px]">
                               Frontier
                             </Badge>
                           ) : (
-                            <Badge variant="unknown" className="px-1.5 py-0 text-[10px]">
+                            <Badge variant="unknown" className="px-1.5 py-0 text-[11px]">
                               Rank {alt.paretoRank}
                             </Badge>
                           )}

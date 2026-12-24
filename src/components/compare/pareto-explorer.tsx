@@ -105,7 +105,7 @@ export function ParetoExplorer({
           <select
             value={xKey}
             onChange={(e) => setXKey(e.target.value as ParetoAxisKey)}
-            className="min-h-[38px] rounded-md border border-border bg-subtle px-2.5 text-xs text-foreground focus:border-brand focus:outline-none"
+            className="min-h-[38px] rounded-md border border-border bg-subtle px-2.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {AXIS_KEYS.map((k) => (
               <option key={k} value={k}>
@@ -119,7 +119,7 @@ export function ParetoExplorer({
           <select
             value={yKey}
             onChange={(e) => setYKey(e.target.value as ParetoAxisKey)}
-            className="min-h-[38px] rounded-md border border-border bg-subtle px-2.5 text-xs text-foreground focus:border-brand focus:outline-none"
+            className="min-h-[38px] rounded-md border border-border bg-subtle px-2.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {AXIS_KEYS.map((k) => (
               <option key={k} value={k}>

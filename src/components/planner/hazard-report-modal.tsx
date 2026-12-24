@@ -131,7 +131,7 @@ export function HazardReportModal({
             id="hz-type"
             value={type}
             onChange={(e) => setType(e.target.value as HazardType)}
-            className="min-h-[38px] w-full rounded-sm border border-border bg-subtle px-2.5 py-1.5 text-xs text-foreground focus:border-brand focus:outline-none"
+            className="min-h-[38px] w-full rounded-sm border border-border bg-subtle px-2.5 py-1.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {HAZARD_OPTIONS.map((opt) => (
               <option key={opt.type} value={opt.type}>
@@ -150,7 +150,7 @@ export function HazardReportModal({
               id="hz-sev"
               value={severity}
               onChange={(e) => setSeverity(e.target.value as HazardSeverity)}
-              className="min-h-[38px] w-full rounded-sm border border-border bg-subtle px-2 py-1.5 text-xs text-foreground focus:border-brand focus:outline-none"
+              className="min-h-[38px] w-full rounded-sm border border-border bg-subtle px-2 py-1.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="low">Low</option>
               <option value="medium">Moderate</option>
@@ -165,7 +165,7 @@ export function HazardReportModal({
               id="hz-ttl"
               value={ttlPreset}
               onChange={(e) => setTtlPreset(e.target.value as HazardTtlPreset)}
-              className="min-h-[38px] w-full rounded-sm border border-border bg-subtle px-2 py-1.5 text-xs text-foreground focus:border-brand focus:outline-none"
+              className="min-h-[38px] w-full rounded-sm border border-border bg-subtle px-2 py-1.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="24h">24 hours</option>
               <option value="7d">7 days</option>
@@ -185,7 +185,7 @@ export function HazardReportModal({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="e.g. Ankle-deep near kerb after rain"
-            className="min-h-[38px] w-full rounded-sm border border-border bg-subtle px-2.5 py-1.5 text-xs text-foreground focus:border-brand focus:outline-none"
+            className="min-h-[38px] w-full rounded-sm border border-border bg-subtle px-2.5 py-1.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
 

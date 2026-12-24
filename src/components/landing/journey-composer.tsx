@@ -211,7 +211,7 @@ function PlaceField({
             setActiveIdx(-1);
           }}
           onKeyDown={handleKeyDown}
-          className="min-h-[44px] w-full rounded-md border border-border bg-subtle pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand focus:bg-surface focus:outline-none"
+          className="min-h-[44px] w-full rounded-md border border-border bg-subtle pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
 
@@ -367,7 +367,7 @@ export function JourneyComposer() {
                 id="composer-profile"
                 value={profile}
                 onChange={(e) => setProfile(e.target.value as RouteProfileId)}
-                className="min-h-[44px] w-full rounded-md border border-border bg-subtle px-3 text-sm text-foreground focus:border-brand focus:bg-surface focus:outline-none"
+                className="min-h-[44px] w-full rounded-md border border-border bg-subtle px-3 text-sm text-foreground focus-visible:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {COMPOSER_PROFILES.map((p) => (
                   <option key={p.id} value={p.id}>

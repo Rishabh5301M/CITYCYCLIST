@@ -248,15 +248,15 @@ export function SafetyThermalSandbox() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">
-            Safety, Solar &amp; Thermal Verification Sandbox (Modules C &amp; E)
+            Safety, Solar &amp; Thermal Verification Sandbox
           </h2>
           <p className="text-xs text-muted-foreground">
-            Interactive C1 suitability score, C4 local hazard persistence, NOAA solar vector, shade
+            Interactive edge suitability score, local hazard persistence, NOAA solar vector, shade
             heuristic, and live wind projection.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ProvenanceBadge provenance="estimated" source="Module C & Shade" />
+          <ProvenanceBadge provenance="estimated" source="Safety & Shade" />
           <ProvenanceBadge provenance={envState?.provenance ?? 'unknown'} source="Live Wind/Temp" />
         </div>
       </div>
@@ -324,7 +324,7 @@ export function SafetyThermalSandbox() {
                 className="w-full accent-cyan-400"
                 aria-label="Local hour"
               />
-              <div className="flex justify-between text-[10px] text-muted-foreground">
+              <div className="flex justify-between text-[11px] text-muted-foreground">
                 <span>00:00</span>
                 <span>{solar.isNightOrDusk ? 'Dusk/Night' : 'Daylight'}</span>
                 <span>23:00</span>
@@ -348,7 +348,7 @@ export function SafetyThermalSandbox() {
                 className="w-full accent-cyan-400"
                 aria-label="Road bearing degrees"
               />
-              <div className="flex justify-between text-[10px] text-muted-foreground">
+              <div className="flex justify-between text-[11px] text-muted-foreground">
                 <span>0° N</span>
                 <span>180° S</span>
                 <span>359°</span>
@@ -476,17 +476,17 @@ export function SafetyThermalSandbox() {
               <div className="flex flex-wrap gap-1.5">
                 {safetyResult.unknownFields.length > 0 ? (
                   safetyResult.unknownFields.map((field) => (
-                    <Badge key={field} variant="outline" className="text-[10px]">
+                      <Badge key={field} variant="outline" className="text-[11px]">
                       unknown: {field}
                     </Badge>
                   ))
                 ) : (
-                  <Badge variant="measured" className="text-[10px]">
+                  <Badge variant="measured" className="text-[11px]">
                     All 4 core tags mapped
                   </Badge>
                 )}
                 {demoHazardId ? (
-                  <Badge variant="estimated" className="text-[10px]">
+                  <Badge variant="estimated" className="text-[11px]">
                     Active local simulation: waterlogging (-H applied)
                   </Badge>
                 ) : null}
@@ -511,7 +511,7 @@ export function SafetyThermalSandbox() {
                         ? 'measured'
                         : 'estimated'
                   }
-                  className="text-[10px]"
+                  className="text-[11px]"
                 >
                   Heat Stress: {heatStress.level}
                 </Badge>
@@ -523,7 +523,7 @@ export function SafetyThermalSandbox() {
                         ? 'measured'
                         : 'estimated'
                   }
-                  className="text-[10px]"
+                  className="text-[11px]"
                 >
                   Wet Road: {wetRoadRisk === 'unknown' ? 'Unknown' : wetRoadRisk}
                 </Badge>
@@ -547,7 +547,7 @@ export function SafetyThermalSandbox() {
                   No active weather alerts for current {city.name} conditions.
                 </p>
               )}
-              <p className="text-[10px] text-muted-foreground">{shadeEstimate.note}</p>
+              <p className="text-[11px] text-muted-foreground">{shadeEstimate.note}</p>
             </div>
           </div>
         </CardContent>

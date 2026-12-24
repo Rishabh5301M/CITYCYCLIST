@@ -317,7 +317,7 @@ export function EnginePhysicsSandbox() {
                 className="w-full accent-cyan-400"
                 aria-label="Grade percent"
               />
-              <div className="flex justify-between text-[10px] text-muted-foreground">
+              <div className="flex justify-between text-[11px] text-muted-foreground">
                 <span>-6% downhill</span>
                 <span>+10% climb</span>
               </div>
@@ -340,7 +340,7 @@ export function EnginePhysicsSandbox() {
                 className="w-full accent-cyan-400"
                 aria-label="Headwind meters per second"
               />
-              <div className="flex justify-between text-[10px] text-muted-foreground">
+              <div className="flex justify-between text-[11px] text-muted-foreground">
                 <span>-10 tail</span>
                 <span>+12 head</span>
               </div>
@@ -517,7 +517,7 @@ export function EnginePhysicsSandbox() {
                 ))}
               </div>
               {activeCity.aqiScale === 'INDIA_NAQI' && pollutionSummary.indiaNaqi.aqi !== null ? (
-                <p className="mt-2.5 text-[10px] text-muted-foreground">
+                <p className="mt-2.5 text-[11px] text-muted-foreground">
                   Forecast-derived PM2.5 indicator:{' '}
                   <strong className="text-foreground">
                     {pollutionSummary.indiaNaqi.aqi} ({pollutionSummary.indiaNaqi.category})
@@ -534,7 +534,7 @@ export function EnginePhysicsSandbox() {
                   <Clock className="h-3.5 w-3.5 text-cyan-accent" />
                   Top 5 Departure Windows vs Worst (5 km est.)
                 </span>
-                <span className="text-[10px] text-muted-foreground">Next 24 h</span>
+                <span className="text-[11px] text-muted-foreground">Next 24 h</span>
               </div>
 
               {top5Windows.length === 0 ? (

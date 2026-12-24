@@ -191,7 +191,7 @@ function makeMarkerElement(label: string, bg: string, size = 26): HTMLDivElement
   el.style.height = `${size}px`;
   el.style.borderRadius = '9999px';
   el.style.backgroundColor = bg;
-  el.style.color = '#070B14';
+  el.style.color = '#101715';
   el.style.border = '2.5px solid #F8FAFC';
   el.style.boxShadow = '0 2px 8px rgba(0,0,0,0.45)';
   el.style.display = 'flex';
@@ -516,7 +516,7 @@ export function PlannerMap(props: PlannerMapProps) {
           'circle-radius': 6,
           'circle-color': ['get', 'color'],
           'circle-stroke-width': 1.8,
-          'circle-stroke-color': '#070B14',
+          'circle-stroke-color': '#101715',
         },
       });
     }
@@ -530,7 +530,7 @@ export function PlannerMap(props: PlannerMapProps) {
           'circle-radius': 5.5,
           'circle-color': ['get', 'color'],
           'circle-stroke-width': 1.5,
-          'circle-stroke-color': '#070B14',
+          'circle-stroke-color': '#101715',
         },
       });
     }
@@ -1075,8 +1075,8 @@ export function PlannerMap(props: PlannerMapProps) {
     el.style.height = '24px';
     el.style.borderRadius = '9999px';
     el.style.backgroundColor = '#F59E0B';
-    el.style.border = '2px solid #070B14';
-    el.style.color = '#070B14';
+    el.style.border = '2px solid #101715';
+    el.style.color = '#101715';
     el.style.fontSize = '12px';
     el.style.fontWeight = '800';
     el.style.cursor = 'pointer';
@@ -1111,9 +1111,9 @@ export function PlannerMap(props: PlannerMapProps) {
       el.style.width = '14px';
       el.style.height = '14px';
       el.style.borderRadius = '9999px';
-      el.style.backgroundColor = '#22D3EE';
-      el.style.border = '2.5px solid #070B14';
-      el.style.boxShadow = '0 0 0 5px rgba(34, 211, 238, 0.35)';
+      el.style.backgroundColor = '#2DD4BF';
+      el.style.border = '2.5px solid #101715';
+      el.style.boxShadow = '0 0 0 5px rgba(45, 212, 191, 0.28)';
       el.style.pointerEvents = 'none';
       hoverMarkerRef.current = new maplibregl.Marker({ element: el })
         .setLngLat([hoverCursorPoint.lon, hoverCursorPoint.lat])
@@ -1136,9 +1136,9 @@ export function PlannerMap(props: PlannerMapProps) {
       el.style.width = '20px';
       el.style.height = '20px';
       el.style.borderRadius = '9999px';
-      el.style.backgroundColor = '#00E5FF';
-      el.style.border = '3px solid #F8FAFC';
-      el.style.boxShadow = '0 0 0 8px rgba(0, 229, 255, 0.28), 0 2px 10px rgba(0,0,0,0.5)';
+      el.style.backgroundColor = '#0F766E';
+      el.style.border = '3px solid #FFFFFF';
+      el.style.boxShadow = '0 0 0 8px rgba(15, 118, 110, 0.25), 0 2px 10px rgba(0,0,0,0.45)';
       el.style.pointerEvents = 'none';
       replayMarkerRef.current = new maplibregl.Marker({ element: el })
         .setLngLat([replayState.lon, replayState.lat])

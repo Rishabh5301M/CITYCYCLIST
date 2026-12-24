@@ -112,7 +112,7 @@ function CompactGeocodeField({
         onFocus={() => setFocused(true)}
         onBlur={() => window.setTimeout(() => setFocused(false), 180)}
         onChange={(e) => setQuery(e.target.value)}
-        className="h-9 w-full rounded-md border border-border bg-subtle pl-8 pr-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-brand focus:bg-surface focus:outline-none"
+        className="h-9 w-full rounded-md border border-border bg-subtle pl-8 pr-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       {focused && (loading || error || results.length > 0) ? (
         <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-52 overflow-y-auto rounded-lg border border-cc-border-strong bg-surface p-1 shadow-float">
@@ -223,7 +223,7 @@ export function JourneyBar({
           aria-label="Cycling profile"
           value={state.profile}
           onChange={(e) => onSelectProfile(e.target.value as RouteProfileId)}
-          className="h-9 shrink-0 rounded-md border border-border bg-subtle px-2.5 text-xs font-medium text-foreground focus:border-brand focus:outline-none"
+          className="h-9 shrink-0 rounded-md border border-border bg-subtle px-2.5 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {PRIMARY_PROFILES.map((p) => (
             <option key={p.id} value={p.id}>

@@ -10,14 +10,14 @@ CityCyclist is a multi-objective cycling route planning and urban mobility intel
 
 | Page | Route | Purpose |
 | --- | --- | --- |
-| **Landing** | `/` | Interactive live multi-route preview, 3 core dimensions, engine pipeline, live city conditions strip, 3 demo launchers, transparency table |
-| **Route Planner** | `/planner` | Interactive MapLibre GL workspace, 10 profile presets, 7 live objective weight sliders, multi-stop waypoints, round-trip loops, C2/C3 layers, C4 crowdsourced hazard reports, Module F POIs, bottom Analytics & Environmental Replay drawer, GPX/GeoJSON/Report exports |
-| **Route Comparison** | `/compare` | Side-by-side matrix, dual-axis & sensitivity-range bar charts, interactive 5-objective Pareto Frontier explorer, Module B5 Departure-Time Planner, Smart Detour calculator |
-| **Environmental Explorer** | `/environment` | City-scale 48 h (`pastDays=1` + forecast) Open-Meteo CAMS & weather timeline, pollutant tabs, OSM corridor proxy map, OpenAQ v3 measured stations & gap audit |
-| **City Insights** | `/insights` | Personal riding analytics (H1), environmental impact & illustrative CO₂ displacement (H2), and 3-city Urban Mobility Intelligence with Turf.js 0.4 km hex-grid gap analysis (H3) |
-| **Saved Journeys** | `/saved` | Starred routes (inline rename/tags, real SVG sparkline, GPX/GeoJSON/Report exports), 25-entry auto-deduped history, saved destinations quick-fill, rider/accessibility defaults & units |
-| **Methodology** | `/methodology` | Full equations, dataset/API matrix, limitations, licensing, UrbanForge AI-assistance disclosure, and live System Self-Check |
-| **Engine Diagnostics** | `/diagnostics` | Relocated verification sandboxes (Data Pipeline Live Check, Modules D/B/C/E/A) |
+| **Landing** | `/` | Floating Journey Composer, interactive MapLibre preview, live city conditions, 3 demo corridor shortcuts, provenance overview |
+| **Route Planner** | `/planner` | Interactive MapLibre GL workspace, profile presets (`Balanced`, `Fastest`, `Lowest Exposure`, `Flattest`, `Safest`, `Low-Arterial-Preference`), 7 objective weight sliders, multi-stop waypoints, round-trip loops, safety/infra layers, hazard reports, nearby POIs, collapsible analytics & replay drawer, GPX/GeoJSON/Report exports |
+| **Route Comparison** | `/compare` | Summary KPIs, 6-metric cards, elevated 5-objective Pareto Frontier explorer, comparison bar charts, collapsible 19-metric matrix, Departure-Time Planner, Smart Detour calculator |
+| **Environmental Explorer** | `/environment` | Under **Explore ▾ → Air & Weather**: Air Quality, Weather & Heat, and Monitoring Stations tabs, 48 h Open-Meteo CAMS & weather timeline, OSM corridor proxy map, OpenAQ v3 6-state station status |
+| **City Insights** | `/insights` | Under **Explore ▾ → City Insights**: My Trips analytics, Environmental Impact & illustrative CO₂ displacement, and City Infrastructure Turf.js 0.4 km hex-grid gap analysis |
+| **Saved Journeys** | `/saved` | Starred routes (search/filter/sort, multi-select compare, mini SVG sparkline, `ActionMenu` GPX/GeoJSON/Report exports), 25-entry history, saved places, 2-column Rider Profile |
+| **Methodology** | `/methodology` | Under **More ▾ → Methodology**: 2-column documentation, sticky TOC, dataset/API matrix, expandable 6-model equations, visible Known Limitations, `#credits` & `#help` anchors |
+| **Engine Diagnostics** | `/diagnostics` | Under **More ▾ → Engine Diagnostics**: Live System Self-Check (`Operational`/`Degraded`/`Unavailable`), OpenAQ v3 6-state enum, `legacyFixtureWarning`, sanitized JSON snapshot export, collapsible sandboxes |
 
 ---
 
@@ -95,6 +95,7 @@ npx playwright test
 - **Data Integrity & Transparency:** Zero `Math.random()` telemetry, zero fake routes; every metric carries explicit `measured | modelled | estimated | cached | unknown` provenance tags with honest caveats.
 - **Real-World Impact:** Empowers urban cyclists to balance time, air quality, hills, shade, and road infrastructure across Delhi, San Francisco, and Bengaluru, plus provides planners a Turf.js infrastructure/monitoring gap view.
 - **Resilience & Zero-Friction UX:** Runs with zero database or LLM keys required, degrades gracefully across API outages via cached snapshots, no login walls.
+- **PWA Shell Scope:** Lightweight installable app shell (`src/app/manifest.ts`, `public/sw.js`) caching static Next.js assets in production while explicitly bypassing `/api/*` so live telemetry is never served stale. Offline street routing and background GPS tracking are intentionally out of scope.
 
 ---
 
