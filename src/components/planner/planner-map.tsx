@@ -749,7 +749,7 @@ export function PlannerMap(props: PlannerMapProps) {
     map.on('error', () => {
       if (!styleReadyRef.current && !usedFallbackStyleRef.current) {
         usedFallbackStyleRef.current = true;
-        const fallback = document.documentElement.classList.contains('light')
+        const fallback = !document.documentElement.classList.contains('dark')
           ? MAP_DEFAULTS.fallbackLightStyleUrl
           : MAP_DEFAULTS.fallbackDarkStyleUrl;
         setActiveStyleLabel('CARTO GL Fallback');

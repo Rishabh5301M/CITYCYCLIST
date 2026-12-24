@@ -3,23 +3,24 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring',
+  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
   {
     variants: {
       variant: {
-        default: 'border-primary/30 bg-primary/10 text-cc-accent',
-        secondary: 'border-border bg-elevated text-secondary-foreground',
-        outline: 'border-border text-muted-foreground',
+        default:
+          'border-[var(--border-default)] bg-[var(--brand-soft)] text-[var(--status-success-fg)]',
+        secondary: 'border-border bg-subtle text-secondary-foreground',
+        outline: 'border-border bg-surface text-muted-foreground',
         measured:
-          'cc-prov-measured border-provenance-measured/30 bg-provenance-measured/10 text-emerald-300',
+          'border-[#18866b]/25 bg-[var(--status-success-bg)] text-[var(--status-success-fg)]',
         modelled:
-          'cc-prov-modelled border-provenance-modelled/30 bg-provenance-modelled/10 text-sky-300',
+          'border-[#3979b8]/25 bg-[var(--status-info-bg)] text-[var(--status-info-fg)]',
         estimated:
-          'cc-prov-estimated border-provenance-estimated/30 bg-provenance-estimated/10 text-amber-300',
+          'border-[#c38a35]/25 bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]',
         cached:
-          'cc-prov-cached border-provenance-cached/30 bg-provenance-cached/10 text-violet-300',
+          'border-[#7967b8]/25 bg-[#F2EFFA] text-[#5A4896] dark:bg-[#251F3A] dark:text-[#B4A6E8]',
         unknown:
-          'cc-prov-unknown border-provenance-unknown/30 bg-provenance-unknown/10 text-slate-300',
+          'border-[var(--border-default)] bg-[var(--status-unknown-bg)] text-[var(--status-unknown-fg)]',
       },
     },
     defaultVariants: {

@@ -84,7 +84,7 @@ export function EnvironmentWorkspace() {
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    const sync = () => setIsLightMode(document.documentElement.classList.contains('light'));
+    const sync = () => setIsLightMode(!document.documentElement.classList.contains('dark'));
     sync();
     const obs = new MutationObserver(sync);
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

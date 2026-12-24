@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     'Urban cycling route planning and mobility intelligence balancing speed, inhaled air pollution dose, safety, climbing effort, surface quality, and shade.',
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('citycyclist:v1:theme');if(t==='light'){document.documentElement.classList.add('light');}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('citycyclist:v1:theme');if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`;
 
 export default function RootLayout({
   children,

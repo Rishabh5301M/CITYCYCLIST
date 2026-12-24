@@ -22,30 +22,37 @@ const config: Config = {
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       colors: {
-        /* CityCyclist explicit surface & route palette */
-        canvas: 'var(--cc-bg-canvas)',
-        surface: 'var(--cc-bg-surface)',
-        elevated: 'var(--cc-bg-elevated)',
-        'cc-border': 'var(--cc-border)',
-        'cc-border-strong': 'var(--cc-border-strong)',
+        /* Natural Teal surface, brand, and route palette */
+        canvas: 'var(--bg-canvas)',
+        surface: 'var(--bg-surface)',
+        elevated: 'var(--bg-subtle)',
+        subtle: 'var(--bg-subtle)',
+        'cc-border': 'var(--border-default)',
+        'cc-border-strong': 'var(--border-strong)',
+        brand: {
+          DEFAULT: 'var(--brand-primary)',
+          hover: 'var(--brand-primary-hover)',
+          fg: 'var(--brand-primary-fg)',
+          soft: 'var(--brand-soft)',
+        },
         cyan: {
-          electric: '#00E5FF',
-          accent: '#22D3EE',
+          electric: 'var(--brand-primary)',
+          accent: 'var(--brand-primary)',
         },
         route: {
-          fastest: '#F97316',
-          cleanest: '#22C55E',
-          flattest: '#A855F7',
-          safest: '#3B82F6',
-          balanced: '#06B6D4',
-          coolest: '#14B8A6',
+          fastest: '#D18A38',
+          cleanest: '#18866B',
+          flattest: '#7967B8',
+          safest: '#3979B8',
+          balanced: '#596A63',
+          coolest: '#0F766E',
         },
         provenance: {
-          measured: '#22C55E',
-          modelled: '#38BDF8',
-          estimated: '#F59E0B',
-          cached: '#A78BFA',
-          unknown: '#64748B',
+          measured: '#18866B',
+          modelled: '#3979B8',
+          estimated: '#C38A35',
+          cached: '#7967B8',
+          unknown: '#5B6561',
         },
         /* shadcn/ui semantic bindings */
         border: 'hsl(var(--border))',
@@ -83,14 +90,15 @@ const config: Config = {
         },
       },
       borderRadius: {
-        xl: '1rem', // 16px
-        lg: '0.875rem', // 14px
-        md: '0.75rem', // 12px
+        xl: 'var(--radius-sheet)', // 16px
+        lg: 'var(--radius-card)', // 14px
+        md: 'var(--radius-control)', // 10px
         sm: '0.5rem', // 8px
       },
       boxShadow: {
-        panel: '0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.5)',
-        control: '0 1px 2px rgba(0, 0, 0, 0.3)',
+        panel: 'var(--shadow-none)',
+        control: 'var(--shadow-none)',
+        float: 'var(--shadow-float)',
       },
     },
   },

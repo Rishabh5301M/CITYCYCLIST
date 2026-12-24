@@ -162,7 +162,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Fastest',
     shortLabel: 'Fast',
     description: 'Minimizes total travel time with light regard for climbing or air quality.',
-    color: '#F97316',
+    color: '#D18A38',
     weights: {
       speed: 0.72,
       cleanAir: 0.04,
@@ -178,7 +178,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Lowest Estimated Exposure',
     shortLabel: 'Lowest Exposure',
     description: 'Minimizes estimated inhaled PM2.5 and corridor pollutant exposure using CAMS + OSM heuristics.',
-    color: '#22C55E',
+    color: '#18866B',
     weights: {
       speed: 0.08,
       cleanAir: 0.56,
@@ -194,7 +194,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Flattest',
     shortLabel: 'Flat',
     description: 'Minimizes cumulative elevation gain and steep sustained gradients.',
-    color: '#A855F7',
+    color: '#7967B8',
     weights: {
       speed: 0.10,
       cleanAir: 0.08,
@@ -210,7 +210,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Safest',
     shortLabel: 'Safe',
     description: 'Prioritizes protected bikeways, lower vehicle speeds, and simpler junctions.',
-    color: '#3B82F6',
+    color: '#3979B8',
     weights: {
       speed: 0.08,
       cleanAir: 0.08,
@@ -226,7 +226,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Low-Arterial-Preference Route',
     shortLabel: 'Low-Arterial',
     description: 'Based on OSM road class, not measured traffic volume or noise; avoids high-order arterials.',
-    color: '#60A5FA',
+    color: '#3979B8',
     weights: {
       speed: 0.08,
       cleanAir: 0.18,
@@ -242,7 +242,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Coolest & Shaded',
     shortLabel: 'Cool',
     description: 'Favours tree-canopy corridors and shaded streets to limit heat stress.',
-    color: '#14B8A6',
+    color: '#0F766E',
     weights: {
       speed: 0.10,
       cleanAir: 0.14,
@@ -258,7 +258,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Smoothest Surface',
     shortLabel: 'Smooth',
     description: 'Sticks to asphalt and well-paved tracks while avoiding cobbles and gravel.',
-    color: '#38BDF8',
+    color: '#596A63',
     weights: {
       speed: 0.14,
       cleanAir: 0.06,
@@ -274,7 +274,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Balanced',
     shortLabel: 'Balanced',
     description: 'Pareto-oriented blend of speed, clean air, safety, climbing, and shade.',
-    color: '#06B6D4',
+    color: '#596A63',
     weights: {
       speed: 0.22,
       cleanAir: 0.22,
@@ -290,7 +290,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'E-Bike Optimal',
     shortLabel: 'E-Bike',
     description: 'De-weights hill penalties while emphasizing safety, clean air, and battery range.',
-    color: '#22D3EE',
+    color: '#0F766E',
     weights: {
       speed: 0.24,
       cleanAir: 0.20,
@@ -306,7 +306,7 @@ export const ROUTE_PROFILES: Record<RouteProfileId, RouteProfileConfig> = {
     label: 'Beginner Friendly',
     shortLabel: 'Easy',
     description: 'Combines protected infrastructure, gentle grades, and calm streets.',
-    color: '#34D399',
+    color: '#18866B',
     weights: {
       speed: 0.05,
       cleanAir: 0.13,
@@ -535,3 +535,132 @@ export const PROVENANCE_LABELS = {
     description: 'Data unavailable from upstream providers for this segment.',
   },
 } as const;
+
+export type RouteDashStyle = 'solid' | 'long-dash' | 'short-dash' | 'dash-dot' | 'solid-cased';
+
+export interface RouteVisualStyle {
+  id: RouteProfileId;
+  stroke: string;
+  lightBadgeFg: string;
+  lightBadgeBg: string;
+  darkBadgeFg: string;
+  darkBadgeBg: string;
+  dashStyle: RouteDashStyle;
+  /** MapLibre line-dasharray when unselected; selected routes render solid with subtle casing. */
+  dashArray: readonly number[];
+  svgDashArray?: string;
+}
+
+/**
+ * Single source of truth for route semantic colors, AA badge pairs, and
+ * color-independent dash patterns across maps, cards, charts, and legends.
+ */
+export const ROUTE_VISUAL_STYLES: Record<RouteProfileId, RouteVisualStyle> = {
+  fastest: {
+    id: 'fastest',
+    stroke: '#D18A38',
+    lightBadgeFg: '#945810',
+    lightBadgeBg: '#FDF3E7',
+    darkBadgeFg: '#F3B76B',
+    darkBadgeBg: '#332413',
+    dashStyle: 'solid',
+    dashArray: [],
+  },
+  cleanest: {
+    id: 'cleanest',
+    stroke: '#18866B',
+    lightBadgeFg: '#11624F',
+    lightBadgeBg: '#E6F3EF',
+    darkBadgeFg: '#5BD0B2',
+    darkBadgeBg: '#122B25',
+    dashStyle: 'long-dash',
+    dashArray: [10, 4],
+    svgDashArray: '8 3',
+  },
+  flattest: {
+    id: 'flattest',
+    stroke: '#7967B8',
+    lightBadgeFg: '#5A4896',
+    lightBadgeBg: '#F2EFFA',
+    darkBadgeFg: '#B4A6E8',
+    darkBadgeBg: '#251F3A',
+    dashStyle: 'short-dash',
+    dashArray: [5, 3],
+    svgDashArray: '4 3',
+  },
+  safest: {
+    id: 'safest',
+    stroke: '#3979B8',
+    lightBadgeFg: '#265B8F',
+    lightBadgeBg: '#ECF3FA',
+    darkBadgeFg: '#7DB4EB',
+    darkBadgeBg: '#162738',
+    dashStyle: 'dash-dot',
+    dashArray: [8, 3, 2, 3],
+    svgDashArray: '7 2.5 2 2.5',
+  },
+  quietest: {
+    id: 'quietest',
+    stroke: '#3979B8',
+    lightBadgeFg: '#265B8F',
+    lightBadgeBg: '#ECF3FA',
+    darkBadgeFg: '#7DB4EB',
+    darkBadgeBg: '#162738',
+    dashStyle: 'dash-dot',
+    dashArray: [8, 3, 2, 3],
+    svgDashArray: '7 2.5 2 2.5',
+  },
+  coolest: {
+    id: 'coolest',
+    stroke: '#0F766E',
+    lightBadgeFg: '#11624F',
+    lightBadgeBg: '#E6F3EF',
+    darkBadgeFg: '#5BD0B2',
+    darkBadgeBg: '#122B25',
+    dashStyle: 'long-dash',
+    dashArray: [10, 4],
+    svgDashArray: '8 3',
+  },
+  smoothest: {
+    id: 'smoothest',
+    stroke: '#596A63',
+    lightBadgeFg: '#3E4D47',
+    lightBadgeBg: '#EDF2EF',
+    darkBadgeFg: '#B1C0BA',
+    darkBadgeBg: '#222B28',
+    dashStyle: 'short-dash',
+    dashArray: [5, 3],
+    svgDashArray: '4 3',
+  },
+  balanced: {
+    id: 'balanced',
+    stroke: '#596A63',
+    lightBadgeFg: '#3E4D47',
+    lightBadgeBg: '#EDF2EF',
+    darkBadgeFg: '#B1C0BA',
+    darkBadgeBg: '#222B28',
+    dashStyle: 'solid-cased',
+    dashArray: [],
+  },
+  ebike: {
+    id: 'ebike',
+    stroke: '#0F766E',
+    lightBadgeFg: '#11624F',
+    lightBadgeBg: '#E6F3EF',
+    darkBadgeFg: '#5BD0B2',
+    darkBadgeBg: '#122B25',
+    dashStyle: 'solid',
+    dashArray: [],
+  },
+  beginner: {
+    id: 'beginner',
+    stroke: '#18866B',
+    lightBadgeFg: '#11624F',
+    lightBadgeBg: '#E6F3EF',
+    darkBadgeFg: '#5BD0B2',
+    darkBadgeBg: '#122B25',
+    dashStyle: 'long-dash',
+    dashArray: [10, 4],
+    svgDashArray: '8 3',
+  },
+};

@@ -6,23 +6,23 @@ import { Button } from '@/components/ui/button';
 import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
 
 export function ThemeToggle() {
-  const [theme, setTheme] = React.useState<'dark' | 'light'>('dark');
+  const [theme, setTheme] = React.useState<'light' | 'dark'>('light');
 
   React.useEffect(() => {
     try {
       const saved = window.localStorage.getItem(LOCAL_STORAGE_KEYS.theme);
-      const isLight = saved === 'light';
-      document.documentElement.classList.toggle('light', isLight);
-      setTheme(isLight ? 'light' : 'dark');
+      const isDark = saved === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      setTheme(isDark ? 'dark' : 'light');
     } catch {
       // Ignore storage access errors in restricted browser contexts.
     }
   }, []);
 
   function toggleTheme() {
-    const next = theme === 'dark' ? 'light' : 'dark';
+    const next = theme === 'light' ? 'dark' : 'light';
     setTheme(next);
-    document.documentElement.classList.toggle('light', next === 'light');
+    document.documentElement.classList.toggle('dark', next === 'dark');
     try {
       window.localStorage.setItem(LOCAL_STORAGE_KEYS.theme, next);
     } catch {

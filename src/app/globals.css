@@ -4,111 +4,177 @@
 
 @layer base {
   /*
-   * CityCyclist Design System Tokens
-   * Default: Dark navy/charcoal operational canvas (#070B14 / #0E1626 / #141F35)
-   * Optional light mode toggled via `.light` class on <html>.
+   * CityCyclist Design System Tokens — Natural Teal (Light-First)
+   * Default (`:root`): Calm daylight paper canvas (#F5F7F5 / #FFFFFF / #EDF2EF)
+   * Dark mode (`.dark`): Deep green-charcoal (#0F1614 / #16201D / #1D2926)
    */
   :root {
-    --cc-bg-canvas: #070b14;
-    --cc-bg-surface: #0e1626;
-    --cc-bg-elevated: #141f35;
-    --cc-border: #1f2e4a;
-    --cc-border-strong: #2c4166;
-    --cc-text-primary: #f1f5f9;
-    --cc-text-secondary: #94a3b8;
-    --cc-text-muted: #64748b;
+    --bg-canvas: #f5f7f5;
+    --bg-surface: #ffffff;
+    --bg-subtle: #edf2ef;
+    --border-default: #e1e9e4;
+    --border-strong: #c7d4cd;
 
-    --cc-accent: #00e5ff;
-    --cc-accent-secondary: #22d3ee;
+    --brand-primary: #0f766e;
+    --brand-primary-hover: #115e59;
+    --brand-primary-fg: #ffffff;
+    --brand-soft: #e6f3ef;
 
-    /* Route semantic colours */
-    --cc-route-fastest: #f97316;
-    --cc-route-cleanest: #22c55e;
-    --cc-route-flattest: #a855f7;
-    --cc-route-safest: #3b82f6;
-    --cc-route-balanced: #06b6d4;
-    --cc-route-coolest: #14b8a6;
+    --text-primary: #172824;
+    --text-secondary: #52635c;
+    --text-muted: #5e6e67;
+
+    --status-unknown-fg: #5b6561;
+    --status-unknown-bg: #eff1f0;
+
+    --status-success-stroke: #18866b;
+    --status-success-fg: #11624f;
+    --status-success-bg: #e6f3ef;
+
+    --status-warning-stroke: #c38a35;
+    --status-warning-fg: #8f5e0e;
+    --status-warning-bg: #fcf4e4;
+
+    --status-error-stroke: #c65f57;
+    --status-error-fg: #9c3a33;
+    --status-error-bg: #fceceb;
+
+    --status-info-stroke: #3979b8;
+    --status-info-fg: #265b8f;
+    --status-info-bg: #ecf3fa;
+
+    /* Radii & Elevation */
+    --radius-card: 14px;
+    --radius-sheet: 16px;
+    --radius-control: 10px;
+    --radius-pill: 9999px;
+    --shadow-none: none;
+    --shadow-float: 0 6px 20px rgba(23, 40, 36, 0.08);
+
+    /* Backwards-compatible aliases for untouched pages */
+    --cc-bg-canvas: var(--bg-canvas);
+    --cc-bg-surface: var(--bg-surface);
+    --cc-bg-elevated: var(--bg-subtle);
+    --cc-border: var(--border-default);
+    --cc-border-strong: var(--border-strong);
+    --cc-text-primary: var(--text-primary);
+    --cc-text-secondary: var(--text-secondary);
+    --cc-text-muted: var(--text-muted);
+    --cc-accent: var(--brand-primary);
+    --cc-accent-secondary: var(--brand-primary-hover);
+
+    /* OCR-corrected semantic route colours */
+    --cc-route-fastest: #d18a38;
+    --cc-route-cleanest: #18866b;
+    --cc-route-flattest: #7967b8;
+    --cc-route-safest: #3979b8;
+    --cc-route-balanced: #596a63;
+    --cc-route-coolest: #0f766e;
 
     /* Provenance semantic colours */
-    --cc-prov-measured: #22c55e;
-    --cc-prov-modelled: #38bdf8;
-    --cc-prov-estimated: #f59e0b;
-    --cc-prov-cached: #a78bfa;
-    --cc-prov-unknown: #64748b;
+    --cc-prov-measured: #18866b;
+    --cc-prov-modelled: #3979b8;
+    --cc-prov-estimated: #c38a35;
+    --cc-prov-cached: #7967b8;
+    --cc-prov-unknown: #5b6561;
 
-    /* shadcn/ui HSL variable bindings (dark default) */
-    --background: 222 48% 5%;
-    --foreground: 210 40% 96%;
+    /* shadcn/ui HSL variable bindings (Light default) */
+    --background: 120 12% 96%;
+    --foreground: 165 27% 12%;
 
-    --card: 220 46% 10%;
-    --card-foreground: 210 40% 96%;
+    --card: 0 0% 100%;
+    --card-foreground: 165 27% 12%;
 
-    --popover: 220 45% 14%;
-    --popover-foreground: 210 40% 96%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 165 27% 12%;
 
-    --primary: 186 100% 50%;
-    --primary-foreground: 222 48% 5%;
+    --primary: 175 77% 26%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 45% 14%;
-    --secondary-foreground: 210 40% 96%;
+    --secondary: 144 16% 94%;
+    --secondary-foreground: 165 27% 12%;
 
-    --muted: 219 41% 16%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 144 16% 94%;
+    --muted-foreground: 155 9% 35%;
 
-    --accent: 189 86% 53%;
-    --accent-foreground: 222 48% 5%;
+    --accent: 175 77% 26%;
+    --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 4 50% 41%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 219 41% 21%;
-    --input: 219 41% 21%;
-    --ring: 186 100% 50%;
+    --border: 145 17% 90%;
+    --input: 145 17% 90%;
+    --ring: 175 77% 26%;
 
     --radius: 0.875rem;
   }
 
-  /* Optional light mode toggle via <html class="light"> */
-  .light {
-    --cc-bg-canvas: #f8fafc;
-    --cc-bg-surface: #ffffff;
-    --cc-bg-elevated: #f1f5f9;
-    --cc-border: #e2e8f0;
-    --cc-border-strong: #cbd5e1;
-    --cc-text-primary: #0f172a;
-    --cc-text-secondary: #475569;
-    --cc-text-muted: #64748b;
+  /* Deep green-charcoal Dark mode toggled via <html class="dark"> */
+  .dark {
+    --bg-canvas: #0f1614;
+    --bg-surface: #16201d;
+    --bg-subtle: #1d2926;
+    --border-default: #293833;
+    --border-strong: #3a4d46;
 
-    --cc-accent: #0891b2;
-    --cc-accent-secondary: #06b6d4;
+    --brand-primary: #2dd4bf;
+    --brand-primary-hover: #14b8a6;
+    --brand-primary-fg: #0b1a17;
+    --brand-soft: #122d2a;
 
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
+    --text-primary: #ecf2ef;
+    --text-secondary: #9eb0a8;
+    --text-muted: #859890;
 
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --status-unknown-fg: #a8b3af;
+    --status-unknown-bg: #232c29;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --status-success-stroke: #2dd4bf;
+    --status-success-fg: #5bd0b2;
+    --status-success-bg: #122b25;
 
-    --primary: 192 91% 36%;
-    --primary-foreground: 0 0% 100%;
+    --status-warning-stroke: #f3b76b;
+    --status-warning-fg: #f3b76b;
+    --status-warning-bg: #332413;
 
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
+    --status-error-stroke: #f08a82;
+    --status-error-fg: #f6aba5;
+    --status-error-bg: #371b19;
 
-    --muted: 210 40% 94%;
-    --muted-foreground: 215 16% 47%;
+    --status-info-stroke: #7db4eb;
+    --status-info-fg: #7db4eb;
+    --status-info-bg: #162738;
 
-    --accent: 189 94% 43%;
-    --accent-foreground: 222 47% 11%;
+    --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.35);
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
+    --background: 163 19% 7%;
+    --foreground: 150 20% 94%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 192 91% 36%;
+    --card: 162 18% 11%;
+    --card-foreground: 150 20% 94%;
+
+    --popover: 163 17% 14%;
+    --popover-foreground: 150 20% 94%;
+
+    --primary: 172 66% 50%;
+    --primary-foreground: 168 40% 7%;
+
+    --secondary: 163 17% 14%;
+    --secondary-foreground: 150 20% 94%;
+
+    --muted: 163 17% 14%;
+    --muted-foreground: 153 11% 65%;
+
+    --accent: 173 80% 40%;
+    --accent-foreground: 168 40% 7%;
+
+    --destructive: 5 64% 58%;
+    --destructive-foreground: 168 40% 7%;
+
+    --border: 160 15% 19%;
+    --input: 160 15% 19%;
+    --ring: 172 66% 50%;
   }
 
   * {
@@ -116,82 +182,68 @@
   }
 
   html {
-    color-scheme: dark;
+    color-scheme: light;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  html.light {
-    color-scheme: light;
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
-    background-color: var(--cc-bg-canvas);
-    color: var(--cc-text-primary);
-    @apply font-sans antialiased selection:bg-cyan-400/25 selection:text-cyan-100;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: clip;
+    @apply font-sans antialiased selection:bg-teal-700/15 selection:text-teal-950;
   }
 
-  html.light body {
-    @apply selection:bg-cyan-600/20 selection:text-cyan-950;
+  html.dark body {
+    @apply selection:bg-teal-400/20 selection:text-teal-100;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
   }
 }
 
 @layer utilities {
-  /* Crisp, restrained surface utilities — zero garish glow spam */
   .cc-surface {
-    background-color: var(--cc-bg-surface);
-    border: 1px solid var(--cc-border);
-    border-radius: 0.875rem;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-card);
   }
 
   .cc-surface-elevated {
-    background-color: var(--cc-bg-elevated);
-    border: 1px solid var(--cc-border);
-    border-radius: 1rem;
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sheet);
   }
 
-  /* High-contrast semantic accent text tuned for both dark & light mode */
   .text-cc-accent {
-    color: var(--cc-accent);
+    color: var(--brand-primary);
+  }
+
+  .text-floor {
+    font-size: max(0.6875rem, 11px);
+    line-height: 1.4;
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .cc-gis-grid {
     background-image:
-      linear-gradient(to right, rgba(31, 46, 74, 0.24) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(31, 46, 74, 0.24) 1px, transparent 1px);
+      linear-gradient(to right, rgba(23, 40, 36, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(23, 40, 36, 0.06) 1px, transparent 1px);
     background-size: 40px 40px;
   }
 
-  html.light .cc-gis-grid {
+  html.dark .cc-gis-grid {
     background-image:
-      linear-gradient(to right, rgba(148, 163, 184, 0.18) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(148, 163, 184, 0.18) 1px, transparent 1px);
-  }
-
-  /* Provenance badge contrast overrides for light mode */
-  html.light .cc-prov-measured {
-    color: #047857;
-    border-color: rgba(5, 150, 105, 0.35);
-    background-color: rgba(16, 185, 129, 0.1);
-  }
-  html.light .cc-prov-modelled {
-    color: #0369a1;
-    border-color: rgba(2, 132, 199, 0.35);
-    background-color: rgba(14, 165, 233, 0.1);
-  }
-  html.light .cc-prov-estimated {
-    color: #b45309;
-    border-color: rgba(217, 119, 6, 0.35);
-    background-color: rgba(245, 158, 11, 0.12);
-  }
-  html.light .cc-prov-cached {
-    color: #6d28d9;
-    border-color: rgba(124, 58, 237, 0.35);
-    background-color: rgba(139, 92, 246, 0.1);
-  }
-  html.light .cc-prov-unknown {
-    color: #475569;
-    border-color: rgba(100, 116, 139, 0.35);
-    background-color: rgba(148, 163, 184, 0.14);
+      linear-gradient(to right, rgba(158, 176, 168, 0.12) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(158, 176, 168, 0.12) 1px, transparent 1px);
   }
 
   .tabular-nums {
@@ -199,65 +251,77 @@
   }
 }
 
-/* Unlayered MapLibre dark/light overrides so cascade always beats maplibre-gl.css */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Unlayered MapLibre light/dark overrides so cascade always beats maplibre-gl.css */
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib,
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact,
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact-show {
-  background-color: rgba(7, 11, 20, 0.85) !important;
-  color: #94a3b8 !important;
-  border: 1px solid rgba(31, 46, 74, 0.9) !important;
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  color: #52635c !important;
+  border: 1px solid #e1e9e4 !important;
   border-radius: 9999px !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   line-height: 18px !important;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-float);
 }
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact-show {
   padding: 2px 26px 2px 10px !important;
 }
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner,
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib a {
-  color: #cbd5e1 !important;
+  color: #172824 !important;
   background: transparent !important;
 }
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
-  background-color: rgba(14, 22, 38, 0.94) !important;
+  background-color: #ffffff !important;
   border-radius: 9999px !important;
+  filter: none;
+}
+html.dark .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib,
+html.dark .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact,
+html.dark .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  background-color: rgba(15, 22, 20, 0.92) !important;
+  color: #9eb0a8 !important;
+  border-color: #293833 !important;
+}
+html.dark .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner,
+html.dark .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib a {
+  color: #ecf2ef !important;
+}
+html.dark .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
+  background-color: #16201d !important;
   filter: invert(0.85) hue-rotate(180deg);
 }
-html.light .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib,
-html.light .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact,
-html.light .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact-show {
-  background-color: rgba(255, 255, 255, 0.92) !important;
-  color: #475569 !important;
-  border-color: rgba(203, 213, 225, 0.95) !important;
-}
-html.light .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib a {
-  color: #0f172a !important;
-}
-html.light .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
-  background-color: rgba(255, 255, 255, 0.96) !important;
-  filter: none;
-}
 .maplibregl-ctrl-group {
-  background-color: rgba(14, 22, 38, 0.9) !important;
-  border: 1px solid #1f2e4a !important;
-  border-radius: 0.625rem !important;
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid #e1e9e4 !important;
+  border-radius: 10px !important;
   overflow: hidden;
+  box-shadow: var(--shadow-float) !important;
 }
 .maplibregl-ctrl-group button + button {
-  border-top: 1px solid #1f2e4a !important;
+  border-top: 1px solid #e1e9e4 !important;
 }
 .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-  filter: invert(0.85);
-}
-html.light .maplibregl-ctrl-group {
-  background-color: rgba(255, 255, 255, 0.94) !important;
-  border-color: #e2e8f0 !important;
-}
-html.light .maplibregl-ctrl-group button + button {
-  border-top-color: #e2e8f0 !important;
-}
-html.light .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
   filter: none;
+}
+html.dark .maplibregl-ctrl-group {
+  background-color: rgba(22, 32, 29, 0.96) !important;
+  border-color: #293833 !important;
+}
+html.dark .maplibregl-ctrl-group button + button {
+  border-top-color: #293833 !important;
+}
+html.dark .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(0.85);
 }
