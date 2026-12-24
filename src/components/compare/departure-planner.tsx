@@ -16,7 +16,7 @@ import {
 import { ArrowRight, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Surface } from '@/components/ui/surface';
 import { scoreDepartureWindows } from '@/lib/engines';
 import type { PlannerCitySelection } from '@/lib/planner/url-state';
 import type { EnvHourlyPoint, RoutedAlternative } from '@/types/citycyclist';
@@ -41,6 +41,15 @@ export function DeparturePlanner({
   applyDepartureHref,
 }: DeparturePlannerProps) {
   const tz = TZ_MAP[city] ?? { offset: 0, label: 'UTC' };
+  const [isDark, setIsDark] = React.useState(false);
+
+  React.useEffect(() => {
+    const sync = () => setIsDark(document.documentElement.classList.contains('dark'));
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => obs.disconnect();
+  }, []);
 
   const windows = React.useMemo(() => {
     if (!selectedAlt || hourly.length === 0) return [];
@@ -78,140 +87,202 @@ export function DeparturePlanner({
   const recommended = windows.find((w) => w.isRecommended) ?? windows[0] ?? null;
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Clock className="h-4 w-4 text-cc-accent" />
-              Departure-Time Planner
-            </CardTitle>
-            <CardDescription className="mt-1 text-xs">
-              Based on hourly modelled Open-Meteo forecasts (~45 km CAMS grid). Ranks daytime &amp;
-              evening cycling hours for{' '}
-              <strong className="text-foreground">{selectedAlt?.route.label ?? 'active route'}</strong>.
-            </CardDescription>
-          </div>
-          {recommended ? (
-            <Button asChild size="sm" variant="default">
-              <Link
-                href={applyDepartureHref(
-                  Math.max(0, Math.min(23, Math.round(recommended.hoursFromNow))),
-                )}
-              >
-                <span>Apply {recommended.localLabel}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          ) : null}
-        </div>
-      </CardHeader>
-
-      <CardContent className="space-y-4">
-        {windows.length === 0 ? (
-          <p className="rounded-lg border border-border bg-elevated p-4 text-xs text-muted-foreground">
-            Hourly forecast unavailable — departure optimization omitted.
+    <Surface variant="flat" padding="lg" className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <Clock className="h-4 w-4 text-brand" aria-hidden="true" />
+            <span>Departure-Time Planner</span>
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Based on hourly modelled Open-Meteo forecasts (~45 km CAMS grid). Ranks daytime &amp;
+            evening cycling hours for{' '}
+            <strong className="text-foreground">{selectedAlt?.route.label ?? 'active route'}</strong>.
           </p>
-        ) : (
-          <>
-            <div className="h-[220px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chronoData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1F2E4A" />
-                  <XAxis dataKey="label" stroke="#64748B" fontSize={10} />
-                  <YAxis yAxisId="left" stroke="#22C55E" fontSize={10} unit="µg" />
-                  <YAxis yAxisId="right" orientation="right" stroke="#F59E0B" fontSize={10} unit="°C" />
-                  <Tooltip
-                    cursor={{ fill: 'rgba(34, 211, 238, 0.08)' }}
-                    contentStyle={{
-                      backgroundColor: '#0E1626',
-                      border: '1px solid #1F2E4A',
-                      borderRadius: 8,
-                      fontSize: 11,
-                    }}
-                  />
-                  <Bar yAxisId="left" dataKey="dose" name="Est. Inhaled Dose (µg)" radius={[4, 4, 0, 0]}>
-                    {chronoData.map((entry, idx) => (
-                      <Cell key={idx} fill={entry.isRec ? '#22C55E' : '#334155'} />
-                    ))}
-                  </Bar>
-                  <Line
-                    yAxisId="right"
-                    type="monotone"
-                    dataKey="temp"
-                    name="Feels Like (°C)"
-                    stroke="#F59E0B"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
+        </div>
+        {recommended ? (
+          <Button asChild size="sm" variant="primary" className="min-h-[38px]">
+            <Link
+              href={applyDepartureHref(
+                Math.max(0, Math.min(23, Math.round(recommended.hoursFromNow))),
+              )}
+            >
+              <span>Apply {recommended.localLabel}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </Button>
+        ) : null}
+      </div>
 
-            <div className="overflow-x-auto rounded-xl border border-border">
-              <table className="w-full min-w-[660px] text-left text-xs">
-                <thead className="border-b border-border bg-elevated text-[11px] text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2 font-medium">Local Hour</th>
-                    <th className="px-3 py-2 text-right font-medium">CAMS PM2.5</th>
-                    <th className="px-3 py-2 text-right font-medium">Est. Dose</th>
-                    <th className="px-3 py-2 text-right font-medium">Feels °C</th>
-                    <th className="px-3 py-2 text-right font-medium">Rain %</th>
-                    <th className="px-3 py-2 text-right font-medium">UV</th>
-                    <th className="px-3 py-2 text-right font-medium">Wind</th>
-                    <th className="px-3 py-2 text-right font-medium">Score</th>
-                    <th className="px-3 py-2 font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/70 bg-surface">
-                  {windows.slice(0, 8).map((w) => (
-                    <tr key={w.departureIso} className={w.isRecommended ? 'bg-emerald-500/5' : ''}>
-                      <td className="px-3 py-2 font-mono tabular-nums text-foreground">
-                        {w.localLabel}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">
-                        {w.predictedPm25UgM3 !== null ? `${w.predictedPm25UgM3} µg/m³` : '—'}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">
-                        {w.estimatedInhaledDoseUg !== null
-                          ? `${w.estimatedInhaledDoseUg.toFixed(1)} µg`
-                          : '—'}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">
-                        {w.apparentTemperatureC !== null ? `${w.apparentTemperatureC}°` : '—'}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">
-                        {w.precipitationProbabilityPct !== null &&
-                        w.precipitationProbabilityPct !== undefined
-                          ? `${w.precipitationProbabilityPct}%`
-                          : '—'}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">
-                        {w.uvIndex !== null ? w.uvIndex.toFixed(0) : '—'}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">
-                        {w.windSpeedMps !== null ? `${w.windSpeedMps.toFixed(1)} m/s` : '—'}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-foreground">
-                        {Math.round(w.recommendationScore)}
-                      </td>
-                      <td className="px-3 py-2">
-                        {w.isRecommended ? (
-                          <Badge variant="measured" className="px-1.5 py-0 text-[10px]">
-                            Recommended
-                          </Badge>
-                        ) : (
-                          <span className="text-[10px] text-muted-foreground">Candidate</span>
-                        )}
-                      </td>
-                    </tr>
+      {windows.length === 0 ? (
+        <p className="rounded-md border border-border bg-subtle p-4 text-xs text-muted-foreground">
+          Hourly forecast unavailable — departure optimization omitted.
+        </p>
+      ) : (
+        <>
+          <div className="h-[220px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={chronoData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" />
+                <XAxis dataKey="label" stroke="var(--text-secondary)" fontSize={11} />
+                <YAxis yAxisId="left" stroke="var(--brand-primary)" fontSize={11} unit="µg" />
+                <YAxis yAxisId="right" orientation="right" stroke="#D18A38" fontSize={11} unit="°C" />
+                <Tooltip
+                  cursor={{ fill: 'rgba(15, 118, 110, 0.08)' }}
+                  contentStyle={{
+                    backgroundColor: 'var(--bg-surface)',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: 10,
+                    fontSize: 11,
+                    color: 'var(--text-primary)',
+                  }}
+                />
+                <Bar yAxisId="left" dataKey="dose" name="Est. Inhaled Dose (µg)" radius={[4, 4, 0, 0]}>
+                  {chronoData.map((entry, idx) => (
+                    <Cell
+                      key={idx}
+                      fill={
+                        entry.isRec
+                          ? isDark
+                            ? '#2DD4BF'
+                            : '#0F766E'
+                          : isDark
+                            ? '#495E58'
+                            : '#93A8A1'
+                      }
+                    />
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+                </Bar>
+                <Line
+                  yAxisId="right"
+                  type="monotone"
+                  dataKey="temp"
+                  name="Feels Like (°C)"
+                  stroke="#D18A38"
+                  strokeWidth={2}
+                  dot={false}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
+            <table className="w-full min-w-[660px] text-left text-xs">
+              <thead className="border-b border-border bg-subtle text-[11px] text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2 font-medium">Local Hour</th>
+                  <th className="px-3 py-2 text-right font-medium">CAMS PM₂.₅</th>
+                  <th className="px-3 py-2 text-right font-medium">Est. Dose</th>
+                  <th className="px-3 py-2 text-right font-medium">Feels °C</th>
+                  <th className="px-3 py-2 text-right font-medium">Rain %</th>
+                  <th className="px-3 py-2 text-right font-medium">UV</th>
+                  <th className="px-3 py-2 text-right font-medium">Wind</th>
+                  <th className="px-3 py-2 text-right font-medium">Score</th>
+                  <th className="px-3 py-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border bg-surface">
+                {windows.slice(0, 8).map((w) => (
+                  <tr
+                    key={w.departureIso}
+                    className={w.isRecommended ? 'bg-[var(--brand-soft)]/50' : ''}
+                  >
+                    <td className="px-3 py-2 font-mono tabular-nums text-foreground">
+                      {w.localLabel}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                      {w.predictedPm25UgM3 !== null ? `${w.predictedPm25UgM3} µg/m³` : 'Unknown'}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                      {w.estimatedInhaledDoseUg !== null
+                        ? `${w.estimatedInhaledDoseUg.toFixed(1)} µg`
+                        : 'Unknown'}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                      {w.apparentTemperatureC !== null ? `${w.apparentTemperatureC}°` : 'Unknown'}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                      {w.precipitationProbabilityPct !== null &&
+                      w.precipitationProbabilityPct !== undefined
+                        ? `${w.precipitationProbabilityPct}%`
+                        : 'Unknown'}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                      {w.uvIndex !== null ? w.uvIndex.toFixed(0) : 'Unknown'}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                      {w.windSpeedMps !== null ? `${w.windSpeedMps.toFixed(1)} m/s` : 'Unknown'}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-foreground">
+                      {Math.round(w.recommendationScore)}
+                    </td>
+                    <td className="px-3 py-2">
+                      {w.isRecommended ? (
+                        <Badge variant="measured">Recommended</Badge>
+                      ) : (
+                        <span className="text-[11px] text-muted-foreground">Candidate</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Stacked Hour Cards */}
+          <div className="space-y-2 md:hidden">
+            {windows.slice(0, 6).map((w) => (
+              <div
+                key={w.departureIso}
+                className={`rounded-lg border p-3 text-xs ${
+                  w.isRecommended
+                    ? 'border-brand bg-[var(--brand-soft)]/50'
+                    : 'border-border bg-subtle'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    {w.localLabel}
+                  </span>
+                  {w.isRecommended ? (
+                    <Badge variant="measured">Recommended</Badge>
+                  ) : (
+                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                      Score {Math.round(w.recommendationScore)}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1.5 grid grid-cols-3 gap-2 font-mono text-[11px] tabular-nums text-muted-foreground">
+                  <span>
+                    Dose{' '}
+                    <strong className="text-foreground">
+                      {w.estimatedInhaledDoseUg !== null
+                        ? `${w.estimatedInhaledDoseUg.toFixed(1)}µg`
+                        : 'Unknown'}
+                    </strong>
+                  </span>
+                  <span>
+                    Feels{' '}
+                    <strong className="text-foreground">
+                      {w.apparentTemperatureC !== null ? `${w.apparentTemperatureC}°` : '—'}
+                    </strong>
+                  </span>
+                  <span>
+                    Rain{' '}
+                    <strong className="text-foreground">
+                      {w.precipitationProbabilityPct !== null &&
+                      w.precipitationProbabilityPct !== undefined
+                        ? `${w.precipitationProbabilityPct}%`
+                        : '—'}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </Surface>
   );
 }

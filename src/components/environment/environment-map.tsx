@@ -3,6 +3,8 @@
 import * as React from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { X } from 'lucide-react';
+import { ProvenanceBadge } from '@/components/ui/provenance-badge';
 import { MAP_DEFAULTS } from '@/lib/constants';
 import { computeMicroenvironmentAdjustment } from '@/lib/engines';
 import type {
@@ -34,30 +36,17 @@ const SRC_ROADS = 'cc-env-roads';
 const SRC_STATIONS = 'cc-env-stations';
 
 function metricColorExpression(metric: EnvMetricLayer): maplibregl.ExpressionSpecification {
-  if (metric === 'temp') {
-    return [
-      'interpolate',
-      ['linear'],
-      ['get', 'devScore'],
-      -0.15,
-      '#14B8A6',
-      0,
-      '#F59E0B',
-      0.22,
-      '#EF4444',
-    ];
-  }
   if (metric === 'wind') {
     return [
       'interpolate',
       ['linear'],
       ['get', 'devScore'],
       -0.15,
-      '#38BDF8',
+      '#596A63',
       0,
-      '#22D3EE',
+      '#3979B8',
       0.22,
-      '#6366F1',
+      '#0F766E',
     ];
   }
   return [
@@ -65,11 +54,11 @@ function metricColorExpression(metric: EnvMetricLayer): maplibregl.ExpressionSpe
     ['linear'],
     ['get', 'devScore'],
     -0.15,
-    '#22C55E',
+    '#18866B',
     0,
-    '#F59E0B',
+    '#D18A38',
     0.2,
-    '#EF4444',
+    '#C65F57',
   ];
 }
 
@@ -89,16 +78,18 @@ export function EnvironmentMap({
     pm25UgM3: number | null;
     distanceKm: number;
     lastUpdated: string | null;
+    sensorType: string | null;
+    parameters: string[];
   } | null>(null);
 
   const roadGeoJson = React.useMemo<GeoJSON.FeatureCollection>(() => {
     if (!fixture) return { type: 'FeatureCollection', features: [] };
     const nodeMap = new Map(fixture.nodes.map((n) => [n.id, n]));
     const features: GeoJSON.Feature[] = [];
-    // Keep up to 4000 segments for fast smooth WebGL rendering
     const step = Math.max(1, Math.floor(fixture.edges.length / 4000));
     for (let i = 0; i < fixture.edges.length; i += step) {
-      const e = fixture.edges[i]!;
+      const e = fixture.edges[i];
+      if (!e) continue;
       const fn = nodeMap.get(e.from);
       const tn = nodeMap.get(e.to);
       if (!fn || !tn) continue;
@@ -111,10 +102,9 @@ export function EnvironmentMap({
         windSpeedKmh: envCurrent?.windSpeedKmh ?? null,
         precipitationMm: envCurrent?.precipitationMm ?? null,
       });
-      // devScore: negative = cleaner/cooler proxy, positive = hotter/more polluted arterial proxy
       const devScore =
         metric === 'temp'
-          ? (e.buildingDensityProxy * 0.24 - (e.parkAdjacent ? 0.16 : 0))
+          ? e.buildingDensityProxy * 0.24 - (e.parkAdjacent ? 0.16 : 0)
           : micro.multiplier - 1;
       features.push({
         type: 'Feature',
@@ -144,6 +134,8 @@ export function EnvironmentMap({
           pm25UgM3: s.pm25UgM3,
           distanceKm: s.distanceKm,
           lastUpdated: s.lastUpdated,
+          sensorType: s.sensorType ?? (s.isReferenceGrade ? 'reference_grade' : 'unknown'),
+          parameters: (s.parameters ?? []).join(', '),
         },
         geometry: {
           type: 'Point',
@@ -165,8 +157,8 @@ export function EnvironmentMap({
           source: SRC_ROADS,
           paint: {
             'line-color': metricColorExpression(metric),
-            'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.4, 15, 3.2],
-            'line-opacity': 0.72,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.5, 15, 3.2],
+            'line-opacity': 0.78,
           },
         });
       }
@@ -179,15 +171,15 @@ export function EnvironmentMap({
           type: 'circle',
           source: SRC_STATIONS,
           paint: {
-            'circle-radius': 8,
-            'circle-color': '#10B981',
-            'circle-stroke-color': '#070B14',
+            'circle-radius': 7.5,
+            'circle-color': '#18866B',
+            'circle-stroke-color': isLightMode ? '#FFFFFF' : '#101715',
             'circle-stroke-width': 2.5,
           },
         });
       }
     },
-    [roadGeoJson, stationGeoJson, metric],
+    [roadGeoJson, stationGeoJson, metric, isLightMode],
   );
 
   React.useEffect(() => {
@@ -206,6 +198,7 @@ export function EnvironmentMap({
       center,
       zoom: 12.6,
       attributionControl: false,
+      cooperativeGestures: true,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
@@ -214,7 +207,7 @@ export function EnvironmentMap({
     map.on('error', () => {
       if (!triedFallback) {
         triedFallback = true;
-        setMapNotice('Primary basemap unavailable — switched to fallback vector style.');
+        setMapNotice('Primary basemap unavailable — switched to fallback style.');
         map.setStyle(fallbackStyle);
       } else {
         setMapNotice('Basemap tiles unreachable; vector overlays remain active.');
@@ -222,8 +215,7 @@ export function EnvironmentMap({
     });
 
     map.on('load', () => {
-      const attrib = el.querySelector('.maplibregl-ctrl-attrib');
-      attrib?.classList.remove('maplibregl-compact-show');
+      el.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
       attachLayers(map);
     });
 
@@ -234,14 +226,19 @@ export function EnvironmentMap({
     map.on('click', 'cc-env-stations-circle', (ev) => {
       const f = ev.features?.[0];
       if (!f || !f.properties) return;
+      const rawParams = String(f.properties.parameters ?? '');
       setSelectedStation({
         name: String(f.properties.name ?? 'Monitoring Station'),
         pm25UgM3:
-          f.properties.pm25UgM3 !== null && f.properties.pm25UgM3 !== undefined && f.properties.pm25UgM3 !== 'null'
+          f.properties.pm25UgM3 !== null &&
+          f.properties.pm25UgM3 !== undefined &&
+          f.properties.pm25UgM3 !== 'null'
             ? Number(f.properties.pm25UgM3)
             : null,
         distanceKm: Number(f.properties.distanceKm ?? 0),
         lastUpdated: f.properties.lastUpdated ? String(f.properties.lastUpdated) : null,
+        sensorType: f.properties.sensorType ? String(f.properties.sensorType) : null,
+        parameters: rawParams ? rawParams.split(',').map((p) => p.trim()).filter(Boolean) : [],
       });
     });
 
@@ -277,58 +274,96 @@ export function EnvironmentMap({
     }
   }, [roadGeoJson, stationGeoJson, metric]);
 
+  const isWind = metric === 'wind';
+
   return (
-    <div className="relative h-[420px] w-full overflow-hidden rounded-2xl border border-border bg-surface">
+    <div className="relative h-[260px] w-full overflow-hidden rounded-lg border border-border bg-subtle md:h-[420px]">
       <div ref={containerRef} className="h-full w-full" />
-      <div className="pointer-events-none absolute left-3 top-3 right-14 rounded-lg border border-border bg-surface/90 px-3 py-1.5 text-[11px] text-muted-foreground backdrop-blur">
+
+      <div className="pointer-events-none absolute left-3 right-14 top-3 rounded-lg border border-border bg-surface px-3 py-1.5 text-[11px] text-muted-foreground shadow-float">
         Estimated from ~45 km regional CAMS baseline + OSM road/park context — not street-level
         sensor readings.
-        {mapNotice ? <span className="ml-2 text-amber-300">· {mapNotice}</span> : null}
+        {mapNotice ? (
+          <span className="ml-2 font-medium text-amber-800 dark:text-amber-300">
+            · {mapNotice}
+          </span>
+        ) : null}
       </div>
 
-      {/* Compact legend */}
-      <div className="absolute bottom-3 left-3 flex items-center gap-3 rounded-lg border border-border bg-surface/90 px-3 py-1.5 text-[10px] backdrop-blur">
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-3 rounded-sm bg-emerald-500" />
-          Lower / Park
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-3 rounded-sm bg-amber-500" />
-          Baseline
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-3 rounded-sm bg-red-500" />
-          Arterial Peak
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2.5 w-2.5 rounded-full border border-black bg-emerald-400" />
-          OpenAQ Measured
+      {/* Discrete opaque legend */}
+      <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-3 py-1.5 text-[11px] text-foreground shadow-float">
+        {isWind ? (
+          <>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-3 rounded-sm bg-[#596A63]" />
+              Sheltered
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-3 rounded-sm bg-[#3979B8]" />
+              Baseline
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-3 rounded-sm bg-[#0F766E]" />
+              Exposed
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-3 rounded-sm bg-[#18866B]" />
+              Lower / Park
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-3 rounded-sm bg-[#D18A38]" />
+              Baseline
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-3 rounded-sm bg-[#C65F57]" />
+              Arterial peak
+            </span>
+          </>
+        )}
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full border-2 border-white bg-[#18866B] dark:border-[#101715]" />
+          OpenAQ measured
         </span>
       </div>
 
       {selectedStation ? (
-        <div className="absolute right-3 top-14 w-64 rounded-xl border border-emerald-500/40 bg-surface/95 p-3 text-xs shadow-panel backdrop-blur">
+        <div className="absolute right-3 top-14 z-10 w-64 rounded-lg border border-border bg-surface p-3 text-xs shadow-float">
           <div className="flex items-start justify-between gap-2">
             <div className="font-semibold text-foreground">{selectedStation.name}</div>
             <button
               type="button"
               onClick={() => setSelectedStation(null)}
-              className="text-muted-foreground hover:text-foreground"
+              aria-label="Close station details"
+              className="rounded p-0.5 text-muted-foreground hover:bg-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              ×
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          <div className="mt-1 font-mono text-emerald-400">
-            PM2.5: {selectedStation.pm25UgM3 !== null ? `${selectedStation.pm25UgM3} µg/m³` : 'n/a'}
+          <div className="mt-2 font-mono text-sm font-semibold text-foreground tabular-nums">
+            PM₂.₅:{' '}
+            {selectedStation.pm25UgM3 !== null
+              ? `${selectedStation.pm25UgM3} µg/m³`
+              : 'Unknown'}
           </div>
-          <div className="mt-0.5 text-[10px] text-muted-foreground">
+          <div className="mt-1 text-[11px] text-muted-foreground tabular-nums">
             {selectedStation.distanceKm} km away ·{' '}
             {selectedStation.lastUpdated
               ? new Date(selectedStation.lastUpdated).toLocaleString()
-              : 'Timestamp n/a'}
+              : 'Timestamp unknown'}
           </div>
-          <div className="mt-1 text-[10px] font-medium text-emerald-300">
-            Provenance: Measured (OpenAQ v3)
+          <div className="mt-1 text-[11px] text-muted-foreground">
+            Sensor: {selectedStation.sensorType ?? 'Unknown'}
+          </div>
+          {selectedStation.parameters.length > 0 ? (
+            <div className="mt-1 text-[11px] text-muted-foreground">
+              Parameters: {selectedStation.parameters.join(', ')}
+            </div>
+          ) : null}
+          <div className="mt-2">
+            <ProvenanceBadge provenance="measured" source="OpenAQ v3" />
           </div>
         </div>
       ) : null}

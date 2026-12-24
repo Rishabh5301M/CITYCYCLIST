@@ -11,11 +11,13 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { BarChart3, Leaf, Map, Plus, Trash2 } from 'lucide-react';
-import { ProvenanceBadge } from '@/components/provenance-badge';
+import { AlertTriangle, BarChart3, Leaf, Map as MapIcon, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ProvenanceBadge } from '@/components/ui/provenance-badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Surface } from '@/components/ui/surface';
 import {
   clearSampleDemoTrips,
   computeCityInfrastructureStats,
@@ -29,6 +31,7 @@ import {
   DEFAULT_TWO_WHEELER_CO2_G_PER_KM,
 } from '@/lib/export/report';
 import { getClientRepository, listRouteHistory, type RouteHistoryEntry } from '@/lib/persistence';
+import { summarizeGraphAccess } from '@/lib/routing/access';
 import type { CityGraphFixture, CityId, SavedJourney, StationLookupResult } from '@/types/citycyclist';
 import type { HexLayerMode } from './insights-hex-map';
 
@@ -36,11 +39,7 @@ const InsightsHexMap = dynamic(
   () => import('./insights-hex-map').then((m) => m.InsightsHexMap),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-[400px] items-center justify-center rounded-2xl border border-border bg-surface text-xs text-muted-foreground">
-        Loading Turf.js Hex-Grid Intelligence Map...
-      </div>
-    ),
+    loading: () => <Skeleton className="h-[280px] w-full rounded-lg md:h-[460px]" />,
   },
 );
 
@@ -54,14 +53,14 @@ function StackedBar({
   segments: Array<{ name: string; pct: number; color: string }>;
 }) {
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-[11px]">
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
         <span className="font-medium text-foreground">{label}</span>
-        <span className="font-mono text-[10px] text-muted-foreground">
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
           {segments.map((s) => `${s.name} ${s.pct}%`).join(' · ')}
         </span>
       </div>
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-elevated">
+      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-subtle">
         {segments.map((s) =>
           s.pct > 0 ? (
             <div
@@ -82,10 +81,17 @@ export function InsightsWorkspace() {
   const [history, setHistory] = React.useState<RouteHistoryEntry[]>([]);
   const [urbanCity, setUrbanCity] = React.useState<CityId>('delhi');
   const [hexMode, setHexMode] = React.useState<HexLayerMode>('infra_gap');
-  const [isLightMode, setIsLightMode] = React.useState(false);
+  const [isLightMode, setIsLightMode] = React.useState(true);
 
-  const [cityStatsMap, setCityStatsMap] = React.useState<Partial<Record<CityId, CityInfrastructureStats>>>({});
-  const [stationsMap, setStationsMap] = React.useState<Partial<Record<CityId, StationLookupResult>>>({});
+  const [cityStatsMap, setCityStatsMap] = React.useState<
+    Partial<Record<CityId, CityInfrastructureStats>>
+  >({});
+  const [legacyWarnings, setLegacyWarnings] = React.useState<Partial<Record<CityId, string | null>>>(
+    {},
+  );
+  const [stationsMap, setStationsMap] = React.useState<
+    Partial<Record<CityId, StationLookupResult>>
+  >({});
   const [loadingUrban, setLoadingUrban] = React.useState(false);
   const [toast, setToast] = React.useState<string | null>(null);
 
@@ -107,7 +113,6 @@ export function InsightsWorkspace() {
     void refreshPersonal();
   }, [refreshPersonal]);
 
-  // Load real stats for all 3 demo cities for H3 comparison & hex grid
   React.useEffect(() => {
     let active = true;
     setLoadingUrban(true);
@@ -115,6 +120,7 @@ export function InsightsWorkspace() {
       try {
         const nextStats: Partial<Record<CityId, CityInfrastructureStats>> = {};
         const nextStations: Partial<Record<CityId, StationLookupResult>> = {};
+        const nextWarnings: Partial<Record<CityId, string | null>> = {};
         await Promise.all(
           CITY_LIST.map(async (c) => {
             const [gRes, sRes] = await Promise.allSettled([
@@ -131,12 +137,15 @@ export function InsightsWorkspace() {
             if (gRes.status === 'fulfilled' && gRes.value.ok) {
               const fixture = (await gRes.value.json()) as CityGraphFixture;
               nextStats[c.id] = computeCityInfrastructureStats(fixture, st, 0.4);
+              const accessDiag = summarizeGraphAccess(fixture.edges);
+              nextWarnings[c.id] = accessDiag.legacyFixtureWarning;
             }
           }),
         );
         if (!active) return;
         setCityStatsMap(nextStats);
         setStationsMap(nextStations);
+        setLegacyWarnings(nextWarnings);
       } finally {
         if (active) setLoadingUrban(false);
       }
@@ -157,7 +166,7 @@ export function InsightsWorkspace() {
     await refreshPersonal();
     setToast(
       addedCount > 0
-        ? `Loaded ${addedCount} deterministic sample demo trips (explicitly tagged "sample-demo").`
+        ? `Loaded ${addedCount} deterministic sample demo trips (tagged "sample-demo").`
         : 'Sample 12-trip demo dataset is already loaded.',
     );
     window.setTimeout(() => setToast(null), 4000);
@@ -173,29 +182,42 @@ export function InsightsWorkspace() {
 
   const activeStats = cityStatsMap[urbanCity] ?? null;
   const activeStations = stationsMap[urbanCity] ?? null;
+  const activeLegacyWarning = legacyWarnings[urbanCity] ?? null;
   const comparisonRows = CITY_LIST.map((c) => cityStatsMap[c.id]).filter(
     (s): s is CityInfrastructureStats => Boolean(s),
   );
 
   const co2ChartData = [
-    { name: 'Petrol Car (~170 g/km)', grams: personal.co2AvoidedVsCarGrams },
-    { name: 'Two-Wheeler (~65 g/km)', grams: personal.co2AvoidedVsTwoWheelerGrams },
+    { name: 'Petrol car (~170 g/km)', grams: personal.co2AvoidedVsCarGrams },
+    { name: 'Two-wheeler (~65 g/km)', grams: personal.co2AvoidedVsTwoWheelerGrams },
   ];
 
+  const primaryBar = isLightMode ? '#0F766E' : '#2DD4BF';
+  const secondaryBar = isLightMode ? '#596A63' : '#93A8A1';
+  const tertiaryBar = isLightMode ? '#79A89B' : '#495E58';
+  const gridStroke = isLightMode ? '#DFE5E1' : '#263430';
+  const axisStroke = isLightMode ? '#52635C' : '#9AA9A3';
+  const tooltipStyle: React.CSSProperties = {
+    backgroundColor: 'var(--bg-surface)',
+    border: '1px solid var(--border-default)',
+    borderRadius: 8,
+    color: 'var(--text-primary)',
+    fontSize: 12,
+    boxShadow: 'var(--shadow-float)',
+  };
+
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-5 px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 sm:px-6">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold text-cc-accent">
-            City Insights
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+          <p className="text-xs font-medium text-muted-foreground">City Insights</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Riding stats and city infrastructure gaps
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Analyze your saved riding footprint alongside real OSM cycling infrastructure gaps,
-            junction complexity, and OpenAQ monitoring coverage across 3 demo cities.
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Saved riding metrics alongside OSM cycling infrastructure gaps, junction complexity,
+            and OpenAQ station coverage across 3 demo cities.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -205,18 +227,22 @@ export function InsightsWorkspace() {
       </div>
 
       {toast ? (
-        <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
+        <div className="rounded-lg border border-[#18866B]/30 bg-[var(--status-success-bg)] px-4 py-2.5 text-xs text-[var(--status-success-fg)]">
           {toast}
         </div>
       ) : null}
 
-      {/* 3 Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-1">
+      {/* 3 Primary Tabs */}
+      <div
+        role="tablist"
+        aria-label="Insights views"
+        className="flex gap-1 overflow-x-auto rounded-lg border border-border bg-subtle p-1"
+      >
         {(
           [
-            { id: 'personal', label: 'Personal Stats', icon: BarChart3 },
+            { id: 'personal', label: 'My Trips', icon: BarChart3 },
             { id: 'impact', label: 'Environmental Impact', icon: Leaf },
-            { id: 'urban', label: 'City Gaps', icon: Map },
+            { id: 'urban', label: 'City Infrastructure', icon: MapIcon },
           ] as const
         ).map((t) => {
           const Icon = t.icon;
@@ -225,11 +251,13 @@ export function InsightsWorkspace() {
             <button
               key={t.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+              className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 active
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-elevated hover:text-foreground'
+                  ? 'border border-border bg-surface text-foreground'
+                  : 'border border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -239,22 +267,16 @@ export function InsightsWorkspace() {
         })}
       </div>
 
-      {/* TAB 1: PERSONAL ANALYTICS (H1) */}
+      {/* TAB 1: MY TRIPS */}
       {tab === 'personal' ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              {personal.containsSampleData ? (
-                <Badge variant="estimated" className="text-[11px]">
-                  Contains sample local demo data
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="text-[11px]">
-                  Saved in this browser
-                </Badge>
-              )}
-            </div>
-            <div className="flex gap-2">
+            {personal.containsSampleData ? (
+              <Badge variant="estimated">Contains sample local demo data</Badge>
+            ) : (
+              <Badge variant="outline">Saved in this browser</Badge>
+            )}
+            <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
                 variant="secondary"
@@ -269,7 +291,7 @@ export function InsightsWorkspace() {
                 </span>
               </Button>
               {personal.containsSampleData ? (
-                <Button size="sm" variant="outline" onClick={() => void handleClearSample()}>
+                <Button size="sm" variant="ghost" onClick={() => void handleClearSample()}>
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Clear Sample</span>
                 </Button>
@@ -278,141 +300,158 @@ export function InsightsWorkspace() {
           </div>
 
           {personal.tripCount === 0 ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">No trips recorded yet</CardTitle>
-                <CardDescription className="text-xs">
-                  Save journeys in /planner or load the deterministic 12-trip sample dataset above
-                  to explore personal analytics immediately.
-                </CardDescription>
-              </CardHeader>
-            </Card>
+            <EmptyState
+              icon={<BarChart3 className="h-5 w-5" />}
+              title="No trips recorded yet"
+              description="Save routes from /planner or load the deterministic 12-trip sample dataset to explore personal riding stats."
+              actionLabel="Load Sample 12-Trip Demo History"
+              onAction={() => void handleLoadSample()}
+            />
           ) : (
             <>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="text-[11px] text-muted-foreground">Planned Trips</div>
+                {[
+                  { label: 'Planned trips', value: `${personal.tripCount}` },
+                  { label: 'Total distance', value: `${personal.totalDistanceKm} km` },
+                  { label: 'Cumulative ascent', value: `${personal.totalAscentM} m` },
+                  {
+                    label: 'Est. energy / work',
+                    value: `${personal.estimatedKcal} kcal`,
+                    sub: `${personal.estimatedWorkKj} kJ`,
+                  },
+                  {
+                    label: 'Avg safety score',
+                    value:
+                      personal.avgSafetyScore !== null
+                        ? `${personal.avgSafetyScore}/100`
+                        : 'Unknown',
+                  },
+                ].map((kpi) => (
+                  <Surface key={kpi.label} variant="flat" padding="md">
+                    <div className="text-[11px] text-muted-foreground">{kpi.label}</div>
                     <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
-                      {personal.tripCount}
+                      {kpi.value}
                     </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="text-[11px] text-muted-foreground">Total Distance</div>
-                    <div className="mt-1 font-mono text-2xl font-semibold text-cc-accent tabular-nums">
-                      {personal.totalDistanceKm} km
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="text-[11px] text-muted-foreground">Cumulative Ascent</div>
-                    <div className="mt-1 font-mono text-2xl font-semibold text-purple-400 tabular-nums">
-                      {personal.totalAscentM} m
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="text-[11px] text-muted-foreground">Est. Energy / Work</div>
-                    <div className="mt-1 font-mono text-xl font-semibold text-amber-400 tabular-nums">
-                      {personal.estimatedKcal} kcal
-                    </div>
-                    <div className="text-[10px] text-muted-foreground">
-                      {personal.estimatedWorkKj} kJ
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="text-[11px] text-muted-foreground">Avg Safety Score</div>
-                    <div className="mt-1 font-mono text-2xl font-semibold text-emerald-400 tabular-nums">
-                      {personal.avgSafetyScore !== null ? `${personal.avgSafetyScore}/100` : '—'}
-                    </div>
-                  </CardContent>
-                </Card>
+                    {kpi.sub ? (
+                      <div className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                        {kpi.sub}
+                      </div>
+                    ) : null}
+                  </Surface>
+                ))}
               </div>
 
               <div className="grid gap-4 lg:grid-cols-12">
-                <Card className="lg:col-span-6">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm">Preferred Profile Distribution</CardTitle>
-                  </CardHeader>
-                  <CardContent className="h-[240px]">
+                <Surface variant="flat" padding="md" className="space-y-3 lg:col-span-6">
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Preferred profile distribution
+                  </h2>
+                  <div className="h-[240px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={personal.profileDistribution}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1F2E4A" />
-                        <XAxis dataKey="profile" stroke="#64748B" fontSize={10} />
-                        <YAxis stroke="#64748B" fontSize={10} allowDecimals={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                        <XAxis dataKey="profile" stroke={axisStroke} fontSize={11} />
+                        <YAxis stroke={axisStroke} fontSize={11} allowDecimals={false} />
                         <Tooltip
-                          cursor={{ fill: 'rgba(34,211,238,0.08)' }}
-                          contentStyle={{
-                            backgroundColor: '#0E1626',
-                            border: '1px solid #1F2E4A',
-                            borderRadius: 8,
-                            fontSize: 11,
+                          cursor={{
+                            fill: isLightMode
+                              ? 'rgba(15,118,110,0.08)'
+                              : 'rgba(45,212,191,0.08)',
                           }}
+                          contentStyle={tooltipStyle}
                         />
-                        <Bar dataKey="count" name="Trips" fill="#00E5FF" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="count" name="Trips" fill={primaryBar} radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
-                  </CardContent>
-                </Card>
+                  </div>
+                </Surface>
 
-                <Card className="lg:col-span-6">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm">Most-Used Destinations</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-0">
+                <Surface variant="flat" padding="none" className="overflow-hidden lg:col-span-6">
+                  <div className="border-b border-border px-4 py-3">
+                    <h2 className="text-sm font-semibold text-foreground">
+                      Most-used destinations
+                    </h2>
+                  </div>
+
+                  {/* Desktop table */}
+                  <div className="hidden md:block">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-y border-border bg-elevated text-[11px] text-muted-foreground">
+                      <thead className="border-b border-border bg-subtle text-[11px] text-muted-foreground">
                         <tr>
-                          <th className="px-4 py-2 font-medium">Destination</th>
-                          <th className="px-4 py-2 text-right font-medium">Trips</th>
-                          <th className="px-4 py-2 text-right font-medium">Total km</th>
+                          <th className="px-4 py-2.5 font-medium">Destination</th>
+                          <th className="px-4 py-2.5 text-right font-medium">Trips</th>
+                          <th className="px-4 py-2.5 text-right font-medium">Total km</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-border/70">
+                      <tbody className="divide-y divide-border">
                         {personal.topDestinations.map((d) => (
                           <tr key={d.label}>
-                            <td className="px-4 py-2 font-medium text-foreground">{d.label}</td>
-                            <td className="px-4 py-2 text-right font-mono tabular-nums">{d.count}</td>
-                            <td className="px-4 py-2 text-right font-mono tabular-nums">{d.totalKm} km</td>
+                            <td className="px-4 py-2.5 font-medium text-foreground">{d.label}</td>
+                            <td className="px-4 py-2.5 text-right font-mono tabular-nums text-foreground">
+                              {d.count}
+                            </td>
+                            <td className="px-4 py-2.5 text-right font-mono tabular-nums text-foreground">
+                              {d.totalKm} km
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                  </CardContent>
-                </Card>
+                  </div>
+
+                  {/* Mobile stacked rows */}
+                  <div className="divide-y divide-border md:hidden">
+                    {personal.topDestinations.map((d) => (
+                      <div
+                        key={d.label}
+                        className="flex items-center justify-between gap-3 px-4 py-3 text-xs"
+                      >
+                        <span className="font-medium text-foreground">{d.label}</span>
+                        <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+                          {d.count} trips · {d.totalKm} km
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </Surface>
               </div>
             </>
           )}
         </div>
       ) : null}
 
-      {/* TAB 2: ENVIRONMENTAL IMPACT (H2) */}
+      {/* TAB 2: ENVIRONMENTAL IMPACT */}
       {tab === 'impact' ? (
-        <div className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-xs text-muted-foreground">Cumulative Est. Inhaled PM2.5</div>
+        personal.tripCount === 0 ? (
+          <EmptyState
+            icon={<Leaf className="h-5 w-5" />}
+            title="No trips recorded for impact summary"
+            description="Save journeys in /planner or load the deterministic 12-trip sample dataset to see illustrative CO₂ and exposure deltas."
+            actionLabel="Load Sample 12-Trip Demo History"
+            onAction={() => void handleLoadSample()}
+          />
+        ) : (
+          <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-3">
+              <Surface variant="flat" padding="md">
+                <div className="text-xs text-muted-foreground">
+                  Cumulative est. inhaled PM₂.₅
+                </div>
                 <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
                   {personal.totalInhaledDoseUg !== null
                     ? `${personal.totalInhaledDoseUg} µg`
                     : 'Unknown'}
                 </div>
                 <div className="mt-1 text-[11px] text-muted-foreground">
-                  Across {personal.pm25TripCount} trip(s) with PM2.5 telemetry
+                  Across {personal.pm25TripCount} trip(s) with PM₂.₅ estimates
                 </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-xs text-muted-foreground">Est. Dose Avoided vs Arterial</div>
-                <div className="mt-1 font-mono text-2xl font-semibold text-emerald-400 tabular-nums">
+              </Surface>
+
+              <Surface variant="flat" padding="md">
+                <div className="text-xs text-muted-foreground">
+                  Est. dose avoided vs arterial
+                </div>
+                <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
                   {personal.estimatedDoseAvoidedVsBaselineUg !== null
                     ? `~${personal.estimatedDoseAvoidedVsBaselineUg} µg`
                     : 'Unknown'}
@@ -420,242 +459,322 @@ export function InsightsWorkspace() {
                 <div className="mt-1 text-[11px] text-muted-foreground">
                   Illustrative 12% lower-exposure proxy vs fastest baseline
                 </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-xs text-muted-foreground">Assumed CO₂ Displaced (Car)</div>
-                <div className="mt-1 font-mono text-2xl font-semibold text-cc-accent tabular-nums">
+              </Surface>
+
+              <Surface variant="flat" padding="md">
+                <div className="text-xs text-muted-foreground">Assumed CO₂ displaced (car)</div>
+                <div className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
                   {(personal.co2AvoidedVsCarGrams / 1000).toFixed(2)} kg
                 </div>
                 <div className="mt-1 text-[11px] text-muted-foreground">
                   Assuming ~{DEFAULT_CAR_CO2_G_PER_KM} g CO₂/km petrol car factor
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+              </Surface>
+            </div>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">
-                Illustrative Motorized CO₂ Displacement (g CO₂)
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Assumed factors: petrol car ~{DEFAULT_CAR_CO2_G_PER_KM} g/km · two-wheeler ~
-                {DEFAULT_TWO_WHEELER_CO2_G_PER_KM} g/km. Illustrative assumption only — NOT a
-                verified carbon offset.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="h-[230px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={co2ChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1F2E4A" />
-                  <XAxis dataKey="name" stroke="#64748B" fontSize={11} />
-                  <YAxis stroke="#64748B" fontSize={10} unit=" g" />
-                  <Tooltip
-                    cursor={{ fill: 'rgba(34,211,238,0.08)' }}
-                    contentStyle={{
-                      backgroundColor: '#0E1626',
-                      border: '1px solid #1F2E4A',
-                      borderRadius: 8,
-                      fontSize: 11,
-                    }}
-                  />
-                  <Bar dataKey="grams" name="Est. CO₂ avoided (g)" fill="#22C55E" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
+            <Surface variant="flat" padding="md" className="space-y-3">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">
+                  Illustrative motorized CO₂ displacement (g CO₂)
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Assumed factors: petrol car ~{DEFAULT_CAR_CO2_G_PER_KM} g/km · two-wheeler ~
+                  {DEFAULT_TWO_WHEELER_CO2_G_PER_KM} g/km. Illustrative only — not a verified
+                  carbon offset.
+                </p>
+              </div>
+              <div className="h-[230px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={co2ChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                    <XAxis dataKey="name" stroke={axisStroke} fontSize={11} />
+                    <YAxis stroke={axisStroke} fontSize={11} unit=" g" />
+                    <Tooltip
+                      cursor={{
+                        fill: isLightMode ? 'rgba(15,118,110,0.08)' : 'rgba(45,212,191,0.08)',
+                      }}
+                      contentStyle={tooltipStyle}
+                    />
+                    <Bar
+                      dataKey="grams"
+                      name="Est. CO₂ displaced (g)"
+                      fill={primaryBar}
+                      radius={[6, 6, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </Surface>
 
-          <div className="rounded-xl border border-border bg-elevated px-4 py-3 text-xs text-muted-foreground">
-            <strong className="text-foreground">Health Disclaimer:</strong> {personal.disclaimer}
+            <Surface variant="inset" padding="sm" className="text-xs text-muted-foreground">
+              <strong className="text-foreground">Health disclaimer:</strong> {personal.disclaimer}
+            </Surface>
           </div>
-        </div>
+        )
       ) : null}
 
-      {/* TAB 3: URBAN MOBILITY INTELLIGENCE (H3) */}
+      {/* TAB 3: CITY INFRASTRUCTURE */}
       {tab === 'urban' ? (
         <div className="space-y-4">
-          {/* 3-City Readiness Comparison */}
+          {/* City switcher */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5">
+              {CITY_LIST.map((c) => {
+                const active = urbanCity === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setUrbanCity(c.id)}
+                    className={`min-h-[38px] rounded-md border px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      active
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-primary)]'
+                        : 'border-border bg-surface text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="text-[11px] text-muted-foreground">
+              Use the map Layers button to switch gap overlays.
+            </span>
+          </div>
+
+          {activeLegacyWarning ? (
+            <div className="flex items-start gap-2 rounded-lg border border-[#C38A35]/30 bg-[var(--status-warning-bg)] px-4 py-2.5 text-xs text-[var(--status-warning-fg)]">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{activeLegacyWarning}</span>
+            </div>
+          ) : null}
+
+          {/* 2-col desktop split: left readiness/gaps/completeness, right hex-grid map */}
           <div className="grid gap-4 lg:grid-cols-12">
-            <Card className="lg:col-span-6">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">3-City Cycling Readiness Score (0–100)</CardTitle>
-                <CardDescription className="text-xs">
-                  Weighted: 30% cycleway infra · 20% calm streets · 20% surface tags · 15% lighting
-                  tags · 15% junction safety proxy.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="h-[220px]">
+            <div className="space-y-4 lg:col-span-4">
+              {/* Readiness KPI & Ranked Comparison */}
+              <Surface variant="flat" padding="md" className="space-y-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Cycling readiness comparison (0–100)
+                  </h2>
+                  <p className="text-[11px] text-muted-foreground">
+                    30% cycleway · 20% calm streets · 20% surface tags · 15% lighting · 15% junction
+                    safety proxy.
+                  </p>
+                </div>
+
                 {loadingUrban && comparisonRows.length === 0 ? (
-                  <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                    Analyzing real OSM corridor fixtures...
-                  </div>
+                  <Skeleton className="h-32 w-full rounded-md" />
                 ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={comparisonRows.map((s) => ({
-                        city: s.cityName,
-                        readiness: s.readiness.overall,
-                        cycleway: s.readiness.cyclewayCoverage,
-                        surface: s.readiness.surfaceCompleteness,
-                      }))}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1F2E4A" />
-                      <XAxis dataKey="city" stroke="#64748B" fontSize={11} />
-                      <YAxis stroke="#64748B" fontSize={10} domain={[0, 100]} />
-                      <Tooltip
-                        cursor={{ fill: 'rgba(34,211,238,0.08)' }}
-                        contentStyle={{
-                          backgroundColor: '#0E1626',
-                          border: '1px solid #1F2E4A',
-                          borderRadius: 8,
-                          fontSize: 11,
-                        }}
-                      />
-                      <Bar dataKey="readiness" name="Readiness" fill="#00E5FF" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="cycleway" name="Cycleway Score" fill="#22C55E" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="surface" name="Surface Tag %" fill="#A855F7" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <div className="space-y-2.5">
+                    {comparisonRows
+                      .slice()
+                      .sort((a, b) => b.readiness.overall - a.readiness.overall)
+                      .map((s) => {
+                        const selected = s.cityId === urbanCity;
+                        return (
+                          <button
+                            key={s.cityId}
+                            type="button"
+                            onClick={() => setUrbanCity(s.cityId)}
+                            className={`w-full rounded-md border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                              selected
+                                ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]/50'
+                                : 'border-border bg-subtle hover:border-cc-border-strong'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-medium text-foreground">{s.cityName}</span>
+                              <span className="font-mono font-semibold text-foreground tabular-nums">
+                                {s.readiness.overall}/100
+                              </span>
+                            </div>
+                            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-surface">
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${s.readiness.overall}%`,
+                                  backgroundColor: selected ? primaryBar : secondaryBar,
+                                }}
+                              />
+                            </div>
+                            <div className="mt-1.5 flex flex-wrap justify-between gap-1 text-[11px] text-muted-foreground tabular-nums">
+                              <span>No-CW major: {s.majorRoadNoCyclewayKm} km</span>
+                              <span>Junctions: {s.complexJunctionCount}</span>
+                              <span>
+                                AQ:{' '}
+                                {s.nearestStationToCenterKm !== null
+                                  ? `${s.nearestStationToCenterKm} km`
+                                  : stationsMap[s.cityId]?.statusCode === 'ok_empty'
+                                    ? '0 in 15 km'
+                                    : stationsMap[s.cityId]?.statusCode ?? 'Unknown'}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                  </div>
                 )}
-              </CardContent>
-            </Card>
+              </Surface>
 
-            <Card className="lg:col-span-6">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Corridor Tag Completeness &amp; Gaps</CardTitle>
-              </CardHeader>
-              <CardContent className="overflow-x-auto p-0">
-                <table className="w-full min-w-[460px] text-left text-xs">
-                  <thead className="border-y border-border bg-elevated text-[11px] text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-2 font-medium">City</th>
-                      <th className="px-3 py-2 text-right font-medium">Readiness</th>
-                      <th className="px-3 py-2 text-right font-medium">Major no-CW</th>
-                      <th className="px-3 py-2 text-right font-medium">Junctions</th>
-                      <th className="px-3 py-2 text-right font-medium">Nearest AQ</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/70">
-                    {comparisonRows.map((s) => (
-                      <tr key={s.cityId} className={s.cityId === urbanCity ? 'bg-primary/10' : ''}>
-                        <td className="px-3 py-2 font-medium text-foreground">{s.cityName}</td>
-                        <td className="px-3 py-2 text-right font-mono font-semibold text-cc-accent">
-                          {s.readiness.overall}
-                        </td>
-                        <td className="px-3 py-2 text-right font-mono text-amber-400">
-                          {s.majorRoadNoCyclewayKm} km
-                        </td>
-                        <td className="px-3 py-2 text-right font-mono">{s.complexJunctionCount}</td>
-                        <td className="px-3 py-2 text-right font-mono text-emerald-400">
-                          {s.nearestStationToCenterKm !== null
-                            ? `${s.nearestStationToCenterKm} km`
-                            : stationsMap[s.cityId]?.statusCode === 'ok_empty'
-                              ? '0 in 15 km'
-                              : stationsMap[s.cityId]?.statusCode ?? 'Unavailable'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
-          </div>
+              {/* Tag completeness stacked bars */}
+              {activeStats ? (
+                <Surface variant="flat" padding="md" className="space-y-4">
+                  <div>
+                    <h2 className="text-sm font-semibold text-foreground">
+                      {activeStats.cityName} tag completeness
+                    </h2>
+                    <p className="text-[11px] text-muted-foreground tabular-nums">
+                      {activeStats.totalDirectedKm} km directed OSM corridor ·{' '}
+                      {activeStats.hexGrid.features.length} hex cells
+                    </p>
+                  </div>
 
-          {/* City Selector + Hex Layer Switcher */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-3">
-            <div className="flex flex-wrap gap-1.5">
-              {CITY_LIST.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setUrbanCity(c.id)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
-                    urbanCity === c.id
-                      ? 'border-primary/70 bg-primary/15 text-cc-accent'
-                      : 'border-border bg-elevated text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {c.name}
-                </button>
-              ))}
+                  <StackedBar
+                    label="Cycling infrastructure"
+                    segments={[
+                      {
+                        name: 'Track',
+                        pct: activeStats.coveragePct.dedicatedCycleway,
+                        color: primaryBar,
+                      },
+                      {
+                        name: 'Lane',
+                        pct: activeStats.coveragePct.paintedLane,
+                        color: '#18866B',
+                      },
+                      {
+                        name: 'Shared',
+                        pct: activeStats.coveragePct.sharedPath,
+                        color: '#3979B8',
+                      },
+                      {
+                        name: 'None',
+                        pct: activeStats.coveragePct.noMappedCycleway,
+                        color: isLightMode ? '#CBD5D1' : '#334140',
+                      },
+                    ]}
+                  />
+                  <StackedBar
+                    label="Road surface tags"
+                    segments={[
+                      {
+                        name: 'Paved',
+                        pct: activeStats.surfacePct.paved,
+                        color: '#18866B',
+                      },
+                      {
+                        name: 'Unpaved',
+                        pct: activeStats.surfacePct.unpaved,
+                        color: '#D18A38',
+                      },
+                      {
+                        name: 'Unknown',
+                        pct: activeStats.surfacePct.unknown,
+                        color: isLightMode ? '#CBD5D1' : '#334140',
+                      },
+                    ]}
+                  />
+                  <StackedBar
+                    label="Street lighting tags"
+                    segments={[
+                      {
+                        name: 'Lit',
+                        pct: activeStats.lightingPct.litYes,
+                        color: tertiaryBar,
+                      },
+                      {
+                        name: 'Unlit',
+                        pct: activeStats.lightingPct.litNo,
+                        color: '#7967B8',
+                      },
+                      {
+                        name: 'Unknown',
+                        pct: activeStats.lightingPct.unknown,
+                        color: isLightMode ? '#CBD5D1' : '#334140',
+                      },
+                    ]}
+                  />
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    {activeStats.caveat}
+                  </p>
+                </Surface>
+              ) : null}
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { id: 'infra_gap', label: 'Infrastructure Gap' },
-                  { id: 'junction_density', label: 'Complex Junction Density' },
-                  { id: 'monitoring_gap', label: 'Monitoring Data Gap' },
-                ] as const
-              ).map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setHexMode(m.id)}
-                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-                    hexMode === m.id
-                      ? 'border-primary/70 bg-primary/15 text-foreground'
-                      : 'border-border bg-elevated text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
 
-          {activeStats ? (
-            <div className="grid gap-4 lg:grid-cols-12">
-              <div className="lg:col-span-8">
+            <div className="space-y-4 lg:col-span-8">
+              {activeStats ? (
                 <InsightsHexMap
                   center={[CITIES[urbanCity].center[0], CITIES[urbanCity].center[1]]}
                   hexGrid={activeStats.hexGrid}
                   stations={activeStations}
                   mode={hexMode}
+                  onModeChange={setHexMode}
                   isLightMode={isLightMode}
                 />
-              </div>
-              <Card className="lg:col-span-4">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm">
-                    {activeStats.cityName} Tag Breakdown
-                  </CardTitle>
-                  <CardDescription className="text-[11px]">
-                    {activeStats.totalDirectedKm} km directed OSM corridor ({activeStats.hexGrid.features.length} hex cells)
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <StackedBar
-                    label="Cycling Infrastructure"
-                    segments={[
-                      { name: 'Track', pct: activeStats.coveragePct.dedicatedCycleway, color: '#00E5FF' },
-                      { name: 'Lane', pct: activeStats.coveragePct.paintedLane, color: '#22C55E' },
-                      { name: 'Shared', pct: activeStats.coveragePct.sharedPath, color: '#3B82F6' },
-                      { name: 'None', pct: activeStats.coveragePct.noMappedCycleway, color: '#334155' },
-                    ]}
-                  />
-                  <StackedBar
-                    label="Road Surface Tags"
-                    segments={[
-                      { name: 'Paved', pct: activeStats.surfacePct.paved, color: '#10B981' },
-                      { name: 'Unpaved', pct: activeStats.surfacePct.unpaved, color: '#F59E0B' },
-                      { name: 'Unknown', pct: activeStats.surfacePct.unknown, color: '#475569' },
-                    ]}
-                  />
-                  <StackedBar
-                    label="Street Lighting Tags"
-                    segments={[
-                      { name: 'Lit', pct: activeStats.lightingPct.litYes, color: '#FACC15' },
-                      { name: 'Unlit', pct: activeStats.lightingPct.litNo, color: '#A855F7' },
-                      { name: 'Unknown', pct: activeStats.lightingPct.unknown, color: '#475569' },
-                    ]}
-                  />
-                  <p className="text-[10px] text-muted-foreground">{activeStats.caveat}</p>
-                </CardContent>
-              </Card>
+              ) : (
+                <Skeleton className="h-[280px] w-full rounded-lg md:h-[460px]" />
+              )}
+
+              {/* Grouped city comparison bar chart */}
+              {comparisonRows.length > 0 ? (
+                <Surface variant="flat" padding="md" className="space-y-3">
+                  <div>
+                    <h2 className="text-sm font-semibold text-foreground">
+                      Readiness sub-components by city
+                    </h2>
+                    <p className="text-[11px] text-muted-foreground">
+                      Comparing overall readiness, mapped cycleway score, and surface tag
+                      completeness.
+                    </p>
+                  </div>
+                  <div className="h-[220px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={comparisonRows.map((s) => ({
+                          city: s.cityName,
+                          readiness: s.readiness.overall,
+                          cycleway: s.readiness.cyclewayCoverage,
+                          surface: s.readiness.surfaceCompleteness,
+                        }))}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                        <XAxis dataKey="city" stroke={axisStroke} fontSize={11} />
+                        <YAxis stroke={axisStroke} fontSize={11} domain={[0, 100]} />
+                        <Tooltip
+                          cursor={{
+                            fill: isLightMode
+                              ? 'rgba(15,118,110,0.08)'
+                              : 'rgba(45,212,191,0.08)',
+                          }}
+                          contentStyle={tooltipStyle}
+                        />
+                        <Bar
+                          dataKey="readiness"
+                          name="Readiness"
+                          fill={primaryBar}
+                          radius={[4, 4, 0, 0]}
+                        />
+                        <Bar
+                          dataKey="cycleway"
+                          name="Cycleway score"
+                          fill="#18866B"
+                          radius={[4, 4, 0, 0]}
+                        />
+                        <Bar
+                          dataKey="surface"
+                          name="Surface tag %"
+                          fill={secondaryBar}
+                          radius={[4, 4, 0, 0]}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Surface>
+              ) : null}
             </div>
-          ) : null}
+          </div>
         </div>
       ) : null}
     </div>
