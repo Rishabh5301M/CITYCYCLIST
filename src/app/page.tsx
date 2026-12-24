@@ -1,444 +1,234 @@
 import Link from 'next/link';
-import {
-  Activity,
-  ArrowRight,
-  Clock,
-  Compass,
-  Cpu,
-  Database,
-  GitBranch,
-  Layers,
-  ListChecks,
-  MessageSquareText,
-  PlayCircle,
-  Shield,
-  Sun,
-  Wind,
-  Wrench,
-  Zap,
-} from 'lucide-react';
-import { DemoCityLaunchers } from '@/components/landing/demo-city-launchers';
+import { ArrowRight, Shield, Wind, Zap } from 'lucide-react';
+import { DemoCitiesSection } from '@/components/landing/demo-cities-section';
 import { HeroRoutePreview } from '@/components/landing/hero-route-preview';
-import { LiveCityStrip } from '@/components/landing/live-city-strip';
-import { ProvenanceBadge } from '@/components/provenance-badge';
+import { JourneyComposer } from '@/components/landing/journey-composer';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ProvenanceBadge } from '@/components/ui/provenance-badge';
+import { Surface } from '@/components/ui/surface';
 import type { DataProvenance } from '@/types/citycyclist';
 
 const CORE_DIMENSIONS = [
   {
     title: 'Air & Exposure',
     icon: Wind,
-    color: '#22C55E',
-    formula: 'D = Σ (Cᵢ · V_E,ᵢ · tᵢ)',
     description:
-      '3-layer hybrid PM2.5 combining Open-Meteo CAMS regional background, live OpenAQ v3 IDW bias calibration, and bounded OSM road-context heuristics — coupled to physiological minute ventilation.',
+      'Combines regional CAMS air-quality forecasts, OSM road-context heuristics, and live OpenAQ v3 calibration when available — paired with exertion-based inhaled dose estimates.',
   },
   {
-    title: 'Effort & Physics',
+    title: 'Effort & Elevation',
     icon: Zap,
-    color: '#A855F7',
-    formula: 'P = P_grav + P_roll + P_aero + P_acc',
     description:
-      'Distance-weighted GLO-90 elevation smoothing, signed headwind/tailwind aero drag, rolling resistance by surface, and separate e-bike motor vs human rider wattage.',
+      'Smoothed GLO-90 elevation profiles, signed headwind and tailwind drag, rolling resistance by road surface, and separate e-bike assist versus human rider wattage.',
   },
   {
     title: 'Safety & Infrastructure',
     icon: Shield,
-    color: '#3B82F6',
-    formula: 'S = clamp(w₁I + w₂L + w₃R − w₄H)',
     description:
-      'Cycleway separation, dynamic dusk/night lighting penalties driven by NOAA solar altitude, multi-way unprotected junction alerts, surface quality, and active C4 hazard reports.',
+      'Dedicated cycleways, dusk and night lighting penalties from solar altitude, complex junction notices, surface completeness, and community hazard reports.',
   },
 ] as const;
 
-const ENGINE_PIPELINE = [
+const HOW_IT_WORKS = [
   {
     step: '01',
-    title: 'OSM Graph + GLO-90 Ele',
-    sub: 'Cached directed corridors',
-    icon: Database,
+    title: 'Pick start, destination & priorities',
+    description: 'Search live places or launch a preloaded corridor in one click.',
   },
   {
     step: '02',
-    title: 'OpenAQ / CAMS / Weather',
-    sub: 'Live measured & modelled',
-    icon: Activity,
+    title: 'Compute real trade-offs in-browser',
+    description:
+      'Multi-objective A* routing, environmental layering, and Pareto filtering run inside a Web Worker.',
   },
   {
     step: '03',
-    title: 'Precomputed Typed Buffers',
-    sub: 'Flat Float64Array caches',
-    icon: Layers,
-  },
-  {
-    step: '04',
-    title: 'Multi-Objective A*',
-    sub: 'Web Worker min-heap',
-    icon: Cpu,
-  },
-  {
-    step: '05',
-    title: '5-Obj Pareto Frontier',
-    sub: 'Strict dominance filter',
-    icon: GitBranch,
-  },
-  {
-    step: '06',
-    title: 'Explainable Routes',
-    sub: 'Deltas, alerts & detours',
-    icon: Compass,
-  },
-] as const;
-
-const FEATURE_CARDS = [
-  {
-    title: 'Pareto Route Explorer',
-    icon: GitBranch,
+    title: 'Compare, inspect & export',
     description:
-      'Non-dominated trade-offs across time, inhaled dose, climbing, safety, and shade — with length-weighted Jaccard dedup so routes never clone.',
-  },
-  {
-    title: 'Environmental Route Replay',
-    icon: PlayCircle,
-    description:
-      'Synchronized distance scrubber tying elevation grade, mechanical wattage, canopy shade, and cumulative inhaled PM2.5 dose to exact streets.',
-  },
-  {
-    title: 'Departure-Time Optimizer',
-    icon: Clock,
-    description:
-      'Ranks daytime and evening cycling hours across the 24-hour Open-Meteo forecast using estimated inhaled dose, heat stress, rain, wind, and UV.',
-  },
-  {
-    title: 'Solar Shade-Aware Routing',
-    icon: Sun,
-    description:
-      'Pure-TypeScript NOAA solar altitude and azimuth aligned against street bearings, building density proxies, and adjacent park canopy corridors.',
-  },
-  {
-    title: 'Explainable Decisions',
-    icon: ListChecks,
-    description:
-      'Transparent way-type splits, complex junction triggers, fastest-baseline deltas, worst-segment callouts, and one-click smart detours.',
-  },
-  {
-    title: 'CityCyclist AI Assistant',
-    icon: MessageSquareText,
-    description:
-      'Maps natural-language trip intent (“flat, shaded ride avoiding traffic”) directly onto deterministic objective weights and hard constraints.',
+      'Review alternatives, adjust departure timing, inspect segments, and export GPX or GeoJSON.',
   },
 ] as const;
 
 const PROVENANCE_ROWS: Array<{
   tier: DataProvenance;
-  examples: string;
-  disclosure: string;
+  description: string;
 }> = [
   {
     tier: 'measured',
-    examples: 'OpenAQ v3 ground PM2.5 reference & community sensors',
-    disclosure: 'Direct station observation with distance and timestamp freshness.',
+    description: 'Direct OpenAQ v3 ground-station observations with distance and timestamp freshness.',
   },
   {
     tier: 'modelled',
-    examples: 'Open-Meteo CAMS (~45 km grid), weather forecast, GLO-90 DEM',
-    disclosure: 'Physics or atmospheric model outputs; coarse for micro street canyons.',
+    description: 'Open-Meteo CAMS (~45 km grid), weather forecasts, and GLO-90 elevation models.',
   },
   {
     tier: 'estimated',
-    examples: 'OSM microenvironment multiplier, power, inhaled dose, shade, safety',
-    disclosure: 'Heuristic & physiological estimates — never labelled as measured sensors.',
+    description: 'OSM road-context heuristics, inhaled dose, cycling power, shade, and suitability scores.',
   },
   {
     tier: 'cached',
-    examples: 'Pre-built OSM corridor graphs & outage fallback env snapshots',
-    disclosure: 'Timestamped snapshots keeping routing responsive during API limits.',
+    description: 'Pre-built OpenStreetMap corridor graphs and outage fallback snapshots.',
   },
   {
     tier: 'unknown',
-    examples: 'Missing OSM tags (lit, surface, maxspeed) or unavailable PM2.5',
-    disclosure: 'Kept explicitly neutral/null and tracked in completeness ratios.',
+    description: 'Missing OSM tags or unavailable upstream readings — never fabricated as safe or low.',
   },
 ];
 
-export default function LandingPage() {
+export default function HomePage() {
   return (
-    <div className="flex flex-col">
-      {/* 1. Hero + 2. Interactive Multi-Route Visual Preview */}
-      <section className="cc-gis-grid relative border-b border-border/70">
-        <div className="mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-12">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="mb-4 text-xs font-medium text-cc-accent">
-              New Delhi · San Francisco · Bengaluru
-            </p>
-            <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]">
-              Plan cycling routes for air, effort, and safety
-            </h1>
-            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Compare routes by travel time, estimated inhaled PM2.5, climbing effort, and road
-              infrastructure using live Open-Meteo and OpenAQ v3 data.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Button asChild size="lg">
-                <Link href="/planner?city=delhi&preset=true">
-                  <span>Open Route Planner</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-                </Link>
-              </Button>
-              <Button asChild variant="secondary" size="lg">
-                <a href="#demo-cities">Browse Demo Cities</a>
-              </Button>
-            </div>
-            <p className="mt-4 text-xs font-medium text-muted-foreground">
-              OpenStreetMap · OpenAQ v3 · Open-Meteo CAMS · Open source
-            </p>
-          </div>
-
-          <div className="mt-10 sm:mt-12">
-            <HeroRoutePreview />
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Three Core Dimensions */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mb-10 max-w-2xl">
-          <p className="text-xs font-medium text-cc-accent">What Gets Scored</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Three route models run together
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Every route edge is evaluated simultaneously for respiratory exposure, biomechanical
-            effort, and road suitability before A* explores the street graph.
+    <div className="mx-auto max-w-[1440px] space-y-16 px-4 py-10 sm:px-6 lg:space-y-24 lg:px-8 lg:py-14">
+      {/* 1. Hero & Floating Journey Composer */}
+      <section className="mx-auto max-w-4xl space-y-6">
+        <div className="space-y-3">
+          <h1 className="text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.12] tracking-tight text-foreground">
+            Find a better way to get there
+          </h1>
+          <p className="max-w-2xl text-base leading-relaxed text-[var(--text-secondary)]">
+            Explore routes that balance lower estimated exposure, easier climbs, and better cycling
+            conditions.
           </p>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-3">
+        <JourneyComposer />
+      </section>
+
+      {/* 2. Interactive Route Preview */}
+      <section aria-labelledby="preview-heading" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="preview-heading" className="text-xl font-semibold tracking-tight text-foreground">
+              Compare route trade-offs on real streets
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Switch cities or click any alternative to inspect distance, climbing, estimated exposure, and safety.
+            </p>
+          </div>
+        </div>
+        <HeroRoutePreview />
+      </section>
+
+      {/* 3. Three Core Dimensions */}
+      <section aria-labelledby="dimensions-heading" className="space-y-6">
+        <h2 id="dimensions-heading" className="text-xl font-semibold tracking-tight text-foreground">
+          Three dimensions on every segment
+        </h2>
+        <div className="grid gap-8 md:grid-cols-3">
           {CORE_DIMENSIONS.map((dim) => {
             const Icon = dim.icon;
             return (
-              <Card key={dim.title} className="flex flex-col">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: dim.color }}
-                      />
-                      <CardTitle className="text-lg">{dim.title}</CardTitle>
-                    </div>
-                    <Icon className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-                  </div>
-                  <code className="mt-2 inline-block w-fit rounded-md border border-border bg-elevated px-2 py-1 text-[11px] text-cc-accent">
-                    {dim.formula}
-                  </code>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    {dim.description}
-                  </p>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 4. How the Routing Engine Works */}
-      <section className="border-y border-border/70 bg-surface/40">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-          <div className="mb-10 max-w-2xl">
-            <p className="text-xs font-medium text-cc-accent">Routing Pipeline</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-              How routes are computed
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Street graphs, live telemetry, edge costs, and Pareto filtering run in a browser Web
-              Worker.
-            </p>
-          </div>
-
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-6">
-            {ENGINE_PIPELINE.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.step}
-                  className="relative flex flex-col justify-between rounded-xl border border-border bg-surface p-4"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-semibold text-cc-accent">
-                      {item.step}
-                    </span>
-                    <Icon className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                  <div className="mt-4">
-                    <h3 className="text-xs font-semibold leading-snug text-foreground">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1 text-[11px] text-muted-foreground">{item.sub}</p>
-                  </div>
-                  {idx < ENGINE_PIPELINE.length - 1 ? (
-                    <ArrowRight
-                      className="pointer-events-none absolute -right-2.5 top-1/2 z-10 hidden h-4 w-4 -translate-y-1/2 rounded-full border border-border bg-elevated p-0.5 text-cc-accent lg:block"
-                      aria-hidden="true"
-                    />
-                  ) : null}
+              <div key={dim.title} className="space-y-2.5 border-t border-border pt-5">
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Icon className="h-4 w-4 text-brand" strokeWidth={1.5} aria-hidden="true" />
+                  <h3>{dim.title}</h3>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Live City Conditions Strip */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs font-medium text-cc-accent">Live Conditions</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-              Current air and weather
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Real Open-Meteo weather and CAMS particulate forecasts paired with live OpenAQ v3
-              ground monitoring stations.
-            </p>
-          </div>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/environment">
-              <span>Inspect Stations &amp; Forecasts</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </Button>
-        </div>
-
-        <LiveCityStrip />
-      </section>
-
-      {/* 6. Three Preloaded Demo City Launcher Cards */}
-      <section id="demo-cities" className="scroll-mt-20 border-y border-border/70 bg-surface/40">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-          <div className="mb-8 max-w-2xl">
-            <p className="text-xs font-medium text-cc-accent">Preloaded OpenStreetMap Corridors</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-              Explore 3 real-world demo cities
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Each corridor showcases a distinct urban cycling challenge using cached directed OSM
-              networks enriched with GLO-90 elevation.
-            </p>
-          </div>
-
-          <DemoCityLaunchers />
-        </div>
-      </section>
-
-      {/* 7. Feature Showcase Grid */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mb-10 max-w-2xl">
-          <p className="text-xs font-medium text-cc-accent">Tools</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Check the numbers behind each route
-          </h2>
-        </div>
-
-        <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURE_CARDS.map((feat) => {
-            const Icon = feat.icon;
-            return (
-              <div key={feat.title} className="border-t border-border pt-4">
-                <div className="flex items-center gap-2">
-                  <Icon className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-                  <h3 className="text-base font-semibold tracking-tight text-foreground">
-                    {feat.title}
-                  </h3>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  {feat.description}
-                </p>
+                <p className="text-sm leading-relaxed text-muted-foreground">{dim.description}</p>
               </div>
             );
           })}
         </div>
       </section>
 
-      {/* 8. Data Transparency & Methodology Preview */}
-      <section className="border-y border-border/70 bg-surface/40">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <p className="text-xs font-medium text-cc-accent">Data Sources</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-                How every number is labelled
-              </h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Every environmental, elevation, safety, and routing metric carries an explicit
-                provenance tier so riders always know what is observed versus modelled.
-              </p>
-            </div>
-            <Button asChild variant="secondary" size="sm">
-              <Link href="/methodology">
-                <span>Read Full Methodology</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          </div>
+      {/* 4. Explore 3 Demonstration Cities */}
+      <section id="demo-cities" aria-labelledby="cities-heading" className="space-y-6 scroll-mt-20">
+        <div>
+          <h2 id="cities-heading" className="text-xl font-semibold tracking-tight text-foreground">
+            Explore 3 demonstration cities
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Pre-cached OpenStreetMap corridors paired with live Open-Meteo and OpenAQ v3 telemetry.
+          </p>
+        </div>
+        <DemoCitiesSection />
+      </section>
 
-          <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-elevated text-[11px] text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Tier</th>
-                  <th className="px-4 py-3 font-medium">Typical Sources</th>
-                  <th className="px-4 py-3 font-medium">Disclosure Rule</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/70">
-                {PROVENANCE_ROWS.map((row) => (
-                  <tr key={row.tier}>
-                    <td className="px-4 py-3 align-top">
-                      <ProvenanceBadge provenance={row.tier} />
-                    </td>
-                    <td className="px-4 py-3 align-top font-medium text-foreground">
-                      {row.examples}
-                    </td>
-                    <td className="px-4 py-3 align-top text-muted-foreground">{row.disclosure}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      {/* 5. How CityCyclist Works */}
+      <section aria-labelledby="how-heading" className="space-y-6">
+        <h2 id="how-heading" className="text-xl font-semibold tracking-tight text-foreground">
+          How CityCyclist works
+        </h2>
+        <div className="grid gap-6 md:grid-cols-3">
+          {HOW_IT_WORKS.map((item) => (
+            <Surface key={item.step} variant="inset" padding="md" className="space-y-2">
+              <span className="font-mono text-xs font-semibold tabular-nums text-brand">
+                {item.step}
+              </span>
+              <h3 className="text-sm font-semibold text-foreground">{item.title}</h3>
+              <p className="text-xs leading-relaxed text-muted-foreground">{item.description}</p>
+            </Surface>
+          ))}
+        </div>
+        <div>
+          <Link
+            href="/methodology"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline"
+          >
+            <span>Read the full technical pipeline &amp; equations</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
         </div>
       </section>
 
-      {/* 9. Final Start Planning CTA */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-        <Card className="overflow-hidden border-primary/25 bg-elevated/70">
-          <CardContent className="flex flex-col items-center gap-6 px-6 py-12 text-center sm:px-10">
-            <h2 className="max-w-xl text-2xl font-semibold tracking-tight sm:text-3xl">
-              Compare your next commute across air quality, effort, and safety
+      {/* 6. Data Transparency Strip */}
+      <section aria-labelledby="transparency-heading" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="transparency-heading" className="text-xl font-semibold tracking-tight text-foreground">
+              Transparent data provenance
             </h2>
-            <p className="max-w-xl text-sm text-muted-foreground">
-              Free, open, zero login required. Saved routes and hazard reports persist locally in
-              your browser, with optional Supabase PostGIS sync.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Every metric carries its source tier so modelled or missing data is never disguised as measured.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <Button asChild size="lg">
-                <Link href="/planner">
-                  <span>Launch Route Planner</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link href="/diagnostics">
-                  <Wrench className="h-4 w-4" />
-                  <span>Inspect Live Engine Diagnostics</span>
-                </Link>
-              </Button>
+          </div>
+          <Link
+            href="/methodology"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline"
+          >
+            <span>Read Full Methodology</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <Surface variant="flat" padding="none" className="divide-y divide-border overflow-hidden">
+          {PROVENANCE_ROWS.map((row) => (
+            <div
+              key={row.tier}
+              className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-6"
+            >
+              <div className="w-32 shrink-0">
+                <ProvenanceBadge provenance={row.tier} />
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">{row.description}</p>
             </div>
-          </CardContent>
-        </Card>
+          ))}
+        </Surface>
+      </section>
+
+      {/* 7. Calm Closing CTA */}
+      <section>
+        <Surface
+          variant="inset"
+          padding="lg"
+          className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left"
+        >
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-foreground">
+              Compare your next ride across air, effort, and safety
+            </h2>
+            <p className="text-xs text-muted-foreground">Free, open, zero login required.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="primary" size="md">
+              <Link href="/planner">
+                <span>Open Route Planner</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="md">
+              <Link href="/diagnostics">Engine Diagnostics</Link>
+            </Button>
+          </div>
+        </Surface>
       </section>
     </div>
   );

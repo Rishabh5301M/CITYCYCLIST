@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 const ROUTES = [
-  { path: '/', label: 'Plan cycling routes for air, effort, and safety' },
+  { path: '/', label: 'Find a better way to get there' },
   { path: '/planner?city=delhi&preset=true', label: 'City Corridor' },
   { path: '/compare', label: 'Side-by-Side Comparison Matrix' },
   { path: '/environment', label: 'Air quality, weather, and stations' },
