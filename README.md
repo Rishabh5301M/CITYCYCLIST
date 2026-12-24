@@ -40,6 +40,7 @@ CityCyclist is a multi-objective cycling route planning and urban mobility intel
 - **New Delhi** (`delhi`) — Connaught Place ↔ India Gate ↔ Lodhi Gardens (`INDIA_NAQI` derived note)
 - **San Francisco** (`san-francisco`) — Embarcadero / Market St ↔ Alamo Square (`US_EPA`)
 - **Bengaluru** (`bengaluru`) — Cubbon Park ↔ MG Road ↔ Indiranagar (`INDIA_NAQI` derived note)
+> **Why 3 corridors?** Environmental telemetry (Open-Meteo CAMS/weather/elevation, OpenAQ v3, MapLibre tiles) works worldwide. Custom Web Worker A\* and 5-objective Pareto routing use pre-processed high-precision corridor graphs (~9k–12k edges each) to keep client-side recomputation instant and free-tier reliable, expandable to new cities via Geofabrik `.osm.pbf` extracts (`npm run data:build`) plus `/api/external-route`.
 
 ---
 
@@ -67,7 +68,8 @@ The app runs cleanly with **zero database or LLM env vars**:
 | `GEMINI_API_KEY` | Server-only | Activates Gemini 2.0 Flash grounded tool-calling in `/api/ai/assistant`. |
 | `OPENAI_API_KEY` | Server-only | Activates OpenAI `gpt-4o-mini` grounded tool-calling if `GEMINI_API_KEY` is unset. Without either key, runs local deterministic intent parser. |
 | `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` | Server/Client | Activates optional Supabase PostgreSQL/PostGIS persistence adapter (`docs/supabase-schema.sql`) instead of default `localStorage`. |
-| `NEXT_PUBLIC_MAP_STYLE_DARK` / `NEXT_PUBLIC_MAP_STYLE_LIGHT` | Public | Overrides default OpenFreeMap Dark/Positron vector styles. |
+| `NEXT_PUBLIC_MAP_STYLE_LIGHT` / `NEXT_PUBLIC_MAP_STYLE_DARK` | Public | Overrides default `OpenFreeMap Liberty` (light) / `OpenFreeMap Fiord` (dark) vector styles (`CyclOSM` bike-lane overlay toggles in the planner). |
+| `NEXT_PUBLIC_CARTO_KEY` | Public | Optional free CARTO basemap key to enable `CARTO Voyager` as a light-mode fallback. |
 
 ---
 
@@ -101,9 +103,15 @@ npx playwright test
 
 ## Data Licensing & AI-Assistance Disclosure
 
-- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (**ODbL 1.0**)
-- Vector tile styles © [OpenFreeMap](https://openfreemap.org) / [CARTO](https://carto.com/attributions)
-- Weather, elevation (GLO-90), and atmospheric forecasts (CAMS ~45 km): [Open-Meteo](https://open-meteo.com) (**CC BY 4.0**)
-- Ground air quality observations: [OpenAQ v3](https://openaq.org) (station-specific open licenses)
-- **Disclaimers:** Prototype — **not medical advice**. Estimated safety scores are suitability indices, not validated crash probabilities. Illustrative CO₂ displacement uses assumed emission factors (~170 g/km car, ~65 g/km two-wheeler), not audited carbon offsets.
-- **AI-Assistance Disclosure:** AI coding tools assisted with architecture scaffolding, UI drafting, and test creation during the hackathon build. Deterministic equations, routing logic, and strict TypeScript/Vitest checks verify all runtime outputs.
+- Map data © OpenStreetMap contributors (ODbL 1.0)
+- Vector & cycling tile styles © OpenFreeMap / CyclOSM (CC BY-SA 2.0) / CARTO
+- Weather, elevation (GLO-90), and atmospheric forecasts (CAMS ~45 km): Open-Meteo (CC BY 4.0)
+- Ground air quality observations: OpenAQ v3 (station-specific open licenses)
+
+**Disclaimers:** Prototype — not medical advice. Estimated safety scores are suitability indices, not validated crash probabilities. Illustrative CO₂ displacement uses assumed emission factors (~170 g/km car, ~65 g/km two-wheeler), not audited carbon offsets.
+
+**AI-Assistance Disclosure:** AI coding tools assisted with architecture scaffolding, UI drafting, and test creation during the hackathon build. Deterministic equations, routing logic, and strict TypeScript/Vitest checks verify all runtime outputs.
+
+---
+
+© 2026 CityCyclist · Developed by **Rishabh Ghosh** & **Jaideep Tripathy** for UrbanForge 2026.
