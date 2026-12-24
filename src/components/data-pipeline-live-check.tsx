@@ -12,9 +12,10 @@ import {
   Thermometer,
   Wind,
 } from 'lucide-react';
-import { ProvenanceBadge } from '@/components/provenance-badge';
+import { ProvenanceBadge } from '@/components/ui/provenance-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { CITY_LIST } from '@/lib/constants';
 import type {
   CityGraphFixtureMeta,
@@ -55,7 +56,7 @@ function CompletenessBar({ label, pct }: { label: string; pct: number }) {
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface">
         <div
-          className="h-full rounded-full bg-cyan-accent transition-all duration-300"
+          className="h-full rounded-full bg-[var(--brand-primary)] transition-all duration-300"
           style={{ width: `${clamped}%` }}
         />
       </div>
@@ -223,7 +224,7 @@ export function DataPipelineLiveCheck() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">
-            CityCyclist — Data Pipeline Live Check
+            Data Pipeline Live Check
           </h2>
           <p className="text-xs text-muted-foreground">
             Live verification of cached OSM corridor graphs, Open-Meteo CAMS/Weather telemetry, and
@@ -253,12 +254,12 @@ export function DataPipelineLiveCheck() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <CardTitle className="flex items-center gap-1.5 text-base">
-                      <MapPin className="h-4 w-4 text-cyan-accent" />
+                      <MapPin className="h-4 w-4 text-[var(--brand-primary)]" />
                       {city.name}
                     </CardTitle>
                     <CardDescription className="mt-1 text-xs">{city.corridorLabel}</CardDescription>
                   </div>
-                  <code className="rounded bg-elevated px-2 py-0.5 text-[10px] text-cyan-accent">
+                  <code className="rounded bg-subtle px-2 py-0.5 text-[11px] text-foreground">
                     {city.aqiScale}
                   </code>
                 </div>
@@ -269,7 +270,7 @@ export function DataPipelineLiveCheck() {
                 <div className="space-y-2.5 rounded-lg border border-border bg-elevated p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium">
-                      <Database className="h-3.5 w-3.5 text-cyan-accent" />
+                      <Database className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
                       OSM Corridor Graph
                     </span>
                     {gm ? (
@@ -282,7 +283,7 @@ export function DataPipelineLiveCheck() {
                   </div>
 
                   {state.graphError ? (
-                    <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-200">
+                    <div className="flex items-start gap-2 rounded-md border border-[#C38A35]/30 bg-[var(--status-warning-bg)] p-2 text-[11px] text-[var(--status-warning-fg)]">
                       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                       <span>{state.graphError}</span>
                     </div>
@@ -293,19 +294,19 @@ export function DataPipelineLiveCheck() {
                           <div className="font-mono text-sm font-semibold tabular-nums">
                             {gm.nodeCount.toLocaleString()}
                           </div>
-                          <div className="text-[10px] text-muted-foreground">Nodes</div>
+                          <div className="text-[11px] text-muted-foreground">Nodes</div>
                         </div>
                         <div className="rounded bg-surface px-2 py-1.5">
                           <div className="font-mono text-sm font-semibold tabular-nums">
                             {gm.edgeCount.toLocaleString()}
                           </div>
-                          <div className="text-[10px] text-muted-foreground">Dir. Edges</div>
+                          <div className="text-[11px] text-muted-foreground">Dir. Edges</div>
                         </div>
                         <div className="rounded bg-surface px-2 py-1.5">
                           <div className="font-mono text-sm font-semibold tabular-nums">
                             {gm.poiCount.toLocaleString()}
                           </div>
-                          <div className="text-[10px] text-muted-foreground">POIs</div>
+                          <div className="text-[11px] text-muted-foreground">POIs</div>
                         </div>
                       </div>
 
@@ -317,7 +318,7 @@ export function DataPipelineLiveCheck() {
                         <CompletenessBar label="building height" pct={gm.tagCompleteness.heightPct} />
                       </div>
 
-                      <div className="space-y-0.5 border-t border-border/70 pt-2 text-[10px] text-muted-foreground">
+                      <div className="space-y-0.5 border-t border-border/70 pt-2 text-[11px] text-muted-foreground">
                         <div>
                           Elevation:{' '}
                           <code className="text-foreground">{gm.eleSource}</code> (
@@ -332,14 +333,14 @@ export function DataPipelineLiveCheck() {
                         </div>
                         <div>Fetched: {new Date(gm.fetchedAt).toLocaleString()}</div>
                         {state.accessDiagnostics?.legacyFixtureWarning ? (
-                          <div className="mt-1.5 rounded border border-amber-500/30 bg-amber-500/10 p-1.5 text-[10px] text-amber-800 dark:text-amber-200">
+                          <div className="mt-1.5 rounded border border-[#C38A35]/30 bg-[var(--status-warning-bg)] p-1.5 text-[11px] text-[var(--status-warning-fg)]">
                             {state.accessDiagnostics.legacyFixtureWarning}
                           </div>
                         ) : null}
                       </div>
                     </>
                   ) : (
-                    <div className="h-24 animate-pulse rounded bg-surface/60" />
+                    <Skeleton className="h-24 w-full" />
                   )}
                 </div>
 
@@ -347,8 +348,8 @@ export function DataPipelineLiveCheck() {
                 <div className="space-y-2.5 rounded-lg border border-border bg-elevated p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium">
-                      <Route className="h-3.5 w-3.5 text-cyan-accent" />
-                      Environment & Weather
+                      <Route className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                      Environment &amp; Weather
                     </span>
                     {state.env ? (
                       <ProvenanceBadge
@@ -363,7 +364,7 @@ export function DataPipelineLiveCheck() {
                   </div>
 
                   {state.envError ? (
-                    <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-2 text-[11px] text-red-200">
+                    <div className="flex items-start gap-2 rounded-md border border-[var(--status-error-fg)]/30 bg-[var(--status-error-bg)] p-2 text-[11px] text-[var(--status-error-fg)]">
                       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                       <span>{state.envError}</span>
                     </div>
@@ -371,24 +372,24 @@ export function DataPipelineLiveCheck() {
                     <>
                       <div className="grid grid-cols-2 gap-2">
                         <MetricBox
-                          icon={<Wind className="h-3 w-3 text-emerald-400" />}
+                          icon={<Wind className="h-3 w-3 text-[#18866B]" />}
                           label="PM2.5"
                           value={envCur.pm25UgM3 !== null ? envCur.pm25UgM3.toFixed(1) : '—'}
                           unit="µg/m³"
                         />
                         <MetricBox
-                          icon={<Wind className="h-3 w-3 text-sky-400" />}
+                          icon={<Wind className="h-3 w-3 text-[#3979B8]" />}
                           label="US AQI"
                           value={envCur.usAqi !== null ? String(Math.round(envCur.usAqi)) : '—'}
                         />
                         <MetricBox
-                          icon={<Thermometer className="h-3 w-3 text-amber-400" />}
+                          icon={<Thermometer className="h-3 w-3 text-[#D18A38]" />}
                           label="Temp"
                           value={envCur.temperatureC !== null ? envCur.temperatureC.toFixed(1) : '—'}
                           unit="°C"
                         />
                         <MetricBox
-                          icon={<Droplets className="h-3 w-3 text-cyan-accent" />}
+                          icon={<Droplets className="h-3 w-3 text-[var(--brand-primary)]" />}
                           label="Wind / Rain"
                           value={`${envCur.windSpeedKmh !== null ? Math.round(envCur.windSpeedKmh) : '—'} km/h`}
                           unit={
@@ -399,13 +400,13 @@ export function DataPipelineLiveCheck() {
                         />
                       </div>
                       {state.env?.notices[0] ? (
-                        <p className="text-[10px] leading-relaxed text-muted-foreground">
+                        <p className="text-[11px] leading-relaxed text-muted-foreground">
                           {state.env.notices[0]}
                         </p>
                       ) : null}
                     </>
                   ) : (
-                    <div className="h-20 animate-pulse rounded bg-surface/60" />
+                    <Skeleton className="h-20 w-full" />
                   )}
                 </div>
 
@@ -413,7 +414,7 @@ export function DataPipelineLiveCheck() {
                 <div className="mt-auto space-y-2 rounded-lg border border-border bg-elevated p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium">
-                      <Radio className="h-3.5 w-3.5 text-cyan-accent" />
+                      <Radio className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
                       OpenAQ Ground Stations
                     </span>
                     {state.stations ? (
@@ -426,11 +427,11 @@ export function DataPipelineLiveCheck() {
                   </div>
 
                   {state.stationsError ? (
-                    <p className="text-[11px] text-red-300">{state.stationsError}</p>
+                    <p className="text-[11px] text-[var(--status-error-fg)]">{state.stationsError}</p>
                   ) : state.stations ? (
                     state.stations.status === 'available' ? (
                       <div className="space-y-1 text-[11px]">
-                        <div className="font-medium text-emerald-300">
+                        <div className="font-medium text-[var(--status-success-fg)]">
                           {state.stations.stations.length} measured station(s) within 15 km
                         </div>
                         {state.stations.stations.slice(0, 2).map((s) => (
@@ -443,7 +444,7 @@ export function DataPipelineLiveCheck() {
                                 {s.pm25UgM3 !== null ? `${s.pm25UgM3} µg/m³` : 'n/a'}
                               </span>
                             </div>
-                            <div className="text-[10px] text-muted-foreground/80">
+                            <div className="text-[11px] text-muted-foreground">
                               {s.lastUpdated
                                 ? `Updated ${new Date(s.lastUpdated).toLocaleTimeString()}`
                                 : 'Timestamp unknown'}
@@ -455,13 +456,13 @@ export function DataPipelineLiveCheck() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-[11px] leading-relaxed text-amber-200/90">
+                      <p className="text-[11px] leading-relaxed text-[var(--status-warning-fg)]">
                         [{state.stations.statusCode ?? 'unavailable'}]{' '}
                         {state.stations.reason ?? 'Unavailable — CAMS modelled fallback active.'}
                       </p>
                     )
                   ) : (
-                    <div className="h-8 animate-pulse rounded bg-surface/60" />
+                    <Skeleton className="h-8 w-full" />
                   )}
                 </div>
               </CardContent>

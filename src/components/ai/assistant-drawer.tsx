@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Bot, Loader2, Send, Sparkles, X } from 'lucide-react';
+import { Loader2, MessageSquare, Send, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type {
@@ -53,7 +53,7 @@ export function AssistantDrawer({
   const [open, setOpen] = React.useState(false);
   const [input, setInput] = React.useState('');
   const [loading, setLoading] = React.useState(false);
-  const [modeLabel, setModeLabel] = React.useState<string>('Checking mode...');
+  const [modeLabel, setModeLabel] = React.useState<string>('Checking mode…');
   const [messages, setMessages] = React.useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -71,6 +71,15 @@ export function AssistantDrawer({
         if (j?.modeLabel) setModeLabel(j.modeLabel);
       })
       .catch(() => setModeLabel('Local deterministic mode (no LLM key configured)'));
+  }, [open]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
   const sendMessage = async (promptText: string) => {
@@ -132,48 +141,66 @@ export function AssistantDrawer({
     }
   };
 
+  const isFallbackMode = /deterministic|no llm key/i.test(modeLabel);
+
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-primary/50 bg-surface px-4 py-2.5 text-xs font-semibold text-cc-accent shadow-panel transition-colors hover:bg-elevated"
+        className="fixed bottom-20 right-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-cc-border-strong bg-surface px-4 text-xs font-semibold text-foreground shadow-float transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:bottom-5 md:right-5"
         aria-label="Open CityCyclist AI Assistant"
       >
-        <Sparkles className="h-4 w-4" />
+        <MessageSquare className="h-4 w-4 text-[var(--brand-primary)]" strokeWidth={1.5} />
         <span>Ask AI</span>
       </button>
 
       {open ? (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[1px]">
-          <div className="flex h-full w-full max-w-md flex-col border-l border-border bg-surface shadow-panel">
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/45"
+          role="dialog"
+          aria-modal="true"
+          aria-label="CityCyclist AI Assistant"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
+        >
+          <div className="flex h-[100dvh] w-full max-w-md flex-col border-l border-border bg-surface shadow-float">
             {/* Header */}
             <div className="flex items-start justify-between gap-3 border-b border-border p-4">
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <Bot className="h-4 w-4 text-cc-accent" />
-                  <span>CityCyclist AI Assistant</span>
+                  <MessageSquare
+                    className="h-4 w-4 shrink-0 text-[var(--brand-primary)]"
+                    strokeWidth={1.5}
+                  />
+                  <span>CityCyclist Assistant</span>
                 </div>
-                <p className="mt-1 text-[11px] text-muted-foreground">{modeLabel}</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <Badge variant={isFallbackMode ? 'estimated' : 'measured'}>
+                    {isFallbackMode ? 'Deterministic mode' : 'LLM tool-calling'}
+                  </Badge>
+                  <span className="text-[11px] text-muted-foreground">{modeLabel}</span>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-md p-1 text-muted-foreground hover:bg-elevated hover:text-foreground"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Close AI Assistant"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Quick Prompt Chips */}
-            <div className="flex flex-wrap gap-1.5 border-b border-border bg-elevated/40 px-4 py-2.5">
+            {/* Quick prompt chips */}
+            <div className="flex flex-wrap gap-1.5 border-b border-border bg-subtle px-4 py-2.5">
               {QUICK_PROMPTS.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => void sendMessage(q)}
-                  className="rounded-full border border-border bg-surface px-2.5 py-1 text-[10px] text-muted-foreground hover:border-primary/60 hover:text-cc-accent"
+                  className="min-h-[32px] rounded-full border border-border bg-surface px-3 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-[var(--brand-primary)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {q}
                 </button>
@@ -185,15 +212,15 @@ export function AssistantDrawer({
               {messages.map((m) => (
                 <div
                   key={m.id}
-                  className={`rounded-xl border p-3 ${
+                  className={`rounded-lg border p-3 ${
                     m.role === 'user'
-                      ? 'ml-8 border-primary/40 bg-primary/10 text-foreground'
-                      : 'mr-4 border-border bg-elevated text-foreground'
+                      ? 'ml-8 border-[var(--brand-primary)]/40 bg-[var(--brand-soft)] text-foreground'
+                      : 'mr-4 border-border bg-subtle text-foreground'
                   }`}
                 >
                   <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
                   {m.facts && m.facts.length > 0 ? (
-                    <div className="mt-2 space-y-0.5 rounded-lg bg-surface/80 px-2 py-1.5 font-mono text-[10px] text-muted-foreground">
+                    <div className="mt-2 space-y-0.5 rounded-md border border-border bg-surface px-2.5 py-2 font-mono text-[11px] text-muted-foreground">
                       {m.facts.map((f, i) => (
                         <div key={i}>• {f}</div>
                       ))}
@@ -205,7 +232,7 @@ export function AssistantDrawer({
                         <Button
                           key={idx}
                           size="sm"
-                          className="h-7 px-2.5 text-[11px]"
+                          variant="primary"
                           onClick={() => {
                             onExecuteAction?.(act);
                           }}
@@ -216,19 +243,17 @@ export function AssistantDrawer({
                     </div>
                   ) : null}
                   {m.disclaimer ? (
-                    <div className="mt-2 flex items-center gap-1.5">
-                      <Badge variant="outline" className="px-1.5 py-0 text-[9px]">
-                        Grounded
-                      </Badge>
-                      <span className="text-[10px] text-muted-foreground">{m.disclaimer}</span>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <Badge variant="outline">Grounded</Badge>
+                      <span className="text-[11px] text-muted-foreground">{m.disclaimer}</span>
                     </div>
                   ) : null}
                 </div>
               ))}
               {loading ? (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-cc-accent" />
-                  <span>Analyzing deterministic metrics...</span>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--brand-primary)]" />
+                  <span>Analyzing route metrics…</span>
                 </div>
               ) : null}
             </div>
@@ -239,17 +264,23 @@ export function AssistantDrawer({
                 e.preventDefault();
                 void sendMessage(input);
               }}
-              className="flex items-center gap-2 border-t border-border p-3"
+              className="flex items-center gap-2 border-t border-border bg-surface p-3 pb-safe"
             >
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about routes, weights, PM2.5, or departure..."
-                className="flex-1 rounded-lg border border-border bg-elevated px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                placeholder="Ask about routes, weights, PM₂.₅, or departure…"
+                className="min-h-[44px] flex-1 rounded-md border border-border bg-subtle px-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
-              <Button type="submit" size="sm" disabled={loading || !input.trim()}>
-                <Send className="h-3.5 w-3.5" />
+              <Button
+                type="submit"
+                size="touch"
+                variant="primary"
+                disabled={loading || !input.trim()}
+                aria-label="Send message"
+              >
+                <Send className="h-4 w-4" />
               </Button>
             </form>
           </div>
