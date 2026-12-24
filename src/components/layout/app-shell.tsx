@@ -30,6 +30,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [helpOpen, setHelpOpen] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
   const navRef = React.useRef<HTMLElement>(null);
+  const hoverCloseTimerRef = React.useRef<number | null>(null);
+
+  const clearHoverCloseTimer = React.useCallback(() => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  }, []);
+
+  const handleMenuEnter = React.useCallback(
+    (id: Exclude<DropdownId, null>) => {
+      clearHoverCloseTimer();
+      setOpenMenu(id);
+    },
+    [clearHoverCloseTimer],
+  );
+
+  const handleMenuLeave = React.useCallback(() => {
+    clearHoverCloseTimer();
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      setOpenMenu(null);
+      hoverCloseTimerRef.current = null;
+    }, 120);
+  }, [clearHoverCloseTimer]);
+
+  React.useEffect(() => () => clearHoverCloseTimer(), [clearHoverCloseTimer]);
 
   const isHome = pathname === '/';
   const isPlanner = pathname === '/planner' || pathname.startsWith('/planner/');
@@ -189,12 +215,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
 
               {/* Explore Dropdown */}
-              <div className="relative">
+              <div
+                className="relative"
+                onMouseEnter={() => handleMenuEnter('explore')}
+                onMouseLeave={handleMenuLeave}
+              >
                 <button
                   type="button"
                   aria-haspopup="menu"
                   aria-expanded={openMenu === 'explore'}
-                  onClick={() => setOpenMenu((m) => (m === 'explore' ? null : 'explore'))}
+                  onClick={() => {
+                    clearHoverCloseTimer();
+                    setOpenMenu((m) => (m === 'explore' ? null : 'explore'));
+                  }}
                   className={cn(
                     'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                     overHero
@@ -210,39 +243,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
                 {openMenu === 'explore' ? (
-                  <div
-                    role="menu"
-                    aria-label="Explore routes and insights"
-                    className="absolute left-0 top-full z-50 mt-2 w-48 rounded-lg border border-cc-border-strong bg-surface-popover p-1 text-foreground shadow-float"
-                  >
-                    <Link
-                      href="/environment"
-                      role="menuitem"
-                      onClick={() => setOpenMenu(null)}
-                      aria-current={pathname === '/environment' ? 'page' : undefined}
-                      className={cn(
-                        'block rounded-sm px-3 py-2 text-sm font-medium transition-colors',
-                        pathname === '/environment'
-                          ? 'bg-[var(--brand-soft)] text-sky-accent'
-                          : 'text-foreground hover:bg-subtle',
-                      )}
+                  <div className="absolute left-0 top-full z-50 pt-2">
+                    <div
+                      role="menu"
+                      aria-label="Explore routes and insights"
+                      className="w-48 rounded-lg border border-cc-border-strong bg-surface-popover p-1 text-foreground shadow-float"
                     >
-                      Air &amp; Weather
-                    </Link>
-                    <Link
-                      href="/insights"
-                      role="menuitem"
-                      onClick={() => setOpenMenu(null)}
-                      aria-current={pathname === '/insights' ? 'page' : undefined}
-                      className={cn(
-                        'block rounded-sm px-3 py-2 text-sm font-medium transition-colors',
-                        pathname === '/insights'
-                          ? 'bg-[var(--brand-soft)] text-sky-accent'
-                          : 'text-foreground hover:bg-subtle',
-                      )}
-                    >
-                      City Insights
-                    </Link>
+                      <Link
+                        href="/environment"
+                        role="menuitem"
+                        onClick={() => setOpenMenu(null)}
+                        aria-current={pathname === '/environment' ? 'page' : undefined}
+                        className={cn(
+                          'block rounded-sm px-3 py-2 text-sm font-medium transition-colors',
+                          pathname === '/environment'
+                            ? 'bg-[var(--brand-soft)] text-sky-accent'
+                            : 'text-foreground hover:bg-subtle',
+                        )}
+                      >
+                        Air &amp; Weather
+                      </Link>
+                      <Link
+                        href="/insights"
+                        role="menuitem"
+                        onClick={() => setOpenMenu(null)}
+                        aria-current={pathname === '/insights' ? 'page' : undefined}
+                        className={cn(
+                          'block rounded-sm px-3 py-2 text-sm font-medium transition-colors',
+                          pathname === '/insights'
+                            ? 'bg-[var(--brand-soft)] text-sky-accent'
+                            : 'text-foreground hover:bg-subtle',
+                        )}
+                      >
+                        City Insights
+                      </Link>
+                    </div>
                   </div>
                 ) : null}
               </div>
@@ -265,12 +300,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
 
               {/* More Dropdown */}
-              <div className="relative">
+              <div
+                className="relative"
+                onMouseEnter={() => handleMenuEnter('more')}
+                onMouseLeave={handleMenuLeave}
+              >
                 <button
                   type="button"
                   aria-haspopup="menu"
                   aria-expanded={openMenu === 'more'}
-                  onClick={() => setOpenMenu((m) => (m === 'more' ? null : 'more'))}
+                  onClick={() => {
+                    clearHoverCloseTimer();
+                    setOpenMenu((m) => (m === 'more' ? null : 'more'));
+                  }}
                   className={cn(
                     'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                     overHero
@@ -286,58 +328,60 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
                 {openMenu === 'more' ? (
-                  <div
-                    role="menu"
-                    aria-label="Additional tools and documentation"
-                    className="absolute right-0 top-full z-50 mt-2 w-52 rounded-lg border border-cc-border-strong bg-surface-popover p-1 text-foreground shadow-float"
-                  >
-                    <Link
-                      href="/methodology"
-                      role="menuitem"
-                      onClick={() => setOpenMenu(null)}
-                      aria-current={pathname === '/methodology' ? 'page' : undefined}
-                      className={cn(
-                        'block rounded-sm px-3 py-2 text-sm font-medium transition-colors',
-                        pathname === '/methodology'
-                          ? 'bg-[var(--brand-soft)] text-sky-accent'
-                          : 'text-foreground hover:bg-subtle',
-                      )}
+                  <div className="absolute right-0 top-full z-50 pt-2">
+                    <div
+                      role="menu"
+                      aria-label="Additional tools and documentation"
+                      className="w-52 rounded-lg border border-cc-border-strong bg-surface-popover p-1 text-foreground shadow-float"
                     >
-                      Methodology
-                    </Link>
-                    <Link
-                      href="/diagnostics"
-                      role="menuitem"
-                      onClick={() => setOpenMenu(null)}
-                      aria-current={pathname === '/diagnostics' ? 'page' : undefined}
-                      className={cn(
-                        'block rounded-sm px-3 py-2 text-sm font-medium transition-colors',
-                        pathname === '/diagnostics'
-                          ? 'bg-[var(--brand-soft)] text-sky-accent'
-                          : 'text-foreground hover:bg-subtle',
-                      )}
-                    >
-                      Engine Diagnostics
-                    </Link>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setOpenMenu(null);
-                        openHelp();
-                      }}
-                      className="block w-full rounded-sm px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-subtle"
-                    >
-                      Help &amp; Quick Guide
-                    </button>
-                    <Link
-                      href="/methodology#credits"
-                      role="menuitem"
-                      onClick={() => setOpenMenu(null)}
-                      className="block rounded-sm px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-subtle"
-                    >
-                      About
-                    </Link>
+                      <Link
+                        href="/methodology"
+                        role="menuitem"
+                        onClick={() => setOpenMenu(null)}
+                        aria-current={pathname === '/methodology' ? 'page' : undefined}
+                        className={cn(
+                          'block rounded-sm px-3 py-2 text-sm font-medium transition-colors',
+                          pathname === '/methodology'
+                            ? 'bg-[var(--brand-soft)] text-sky-accent'
+                            : 'text-foreground hover:bg-subtle',
+                        )}
+                      >
+                        Methodology
+                      </Link>
+                      <Link
+                        href="/diagnostics"
+                        role="menuitem"
+                        onClick={() => setOpenMenu(null)}
+                        aria-current={pathname === '/diagnostics' ? 'page' : undefined}
+                        className={cn(
+                          'block rounded-sm px-3 py-2 text-sm font-medium transition-colors',
+                          pathname === '/diagnostics'
+                            ? 'bg-[var(--brand-soft)] text-sky-accent'
+                            : 'text-foreground hover:bg-subtle',
+                        )}
+                      >
+                        Engine Diagnostics
+                      </Link>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setOpenMenu(null);
+                          openHelp();
+                        }}
+                        className="block w-full rounded-sm px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-subtle"
+                      >
+                        Help &amp; Quick Guide
+                      </button>
+                      <Link
+                        href="/methodology#credits"
+                        role="menuitem"
+                        onClick={() => setOpenMenu(null)}
+                        className="block rounded-sm px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-subtle"
+                      >
+                        About
+                      </Link>
+                    </div>
                   </div>
                 ) : null}
               </div>
@@ -507,6 +551,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Modelled, estimated, and cached environmental metrics are explicitly labelled. Not
                 medical advice.
               </p>
+
+              <div className="mt-3 flex flex-col gap-1 border-t border-[var(--border-default)] pt-3 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
+                <p>
+                  © 2026 CityCyclist · Developed by{' '}
+                  <span className="font-medium text-[var(--text-secondary)]">Rishabh Ghosh</span>{' '}
+                  &amp;{' '}
+                  <span className="font-medium text-[var(--text-secondary)]">Jaideep Tripathy</span>
+                </p>
+                <p className="text-[11px]">
+                  UrbanForge 2026 · Open data &amp; routing attribution above
+                </p>
+              </div>
             </div>
           </footer>
         ) : null}

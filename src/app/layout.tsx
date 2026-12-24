@@ -35,11 +35,9 @@ export const metadata: Metadata = {
   description:
     'Urban cycling route planning and mobility intelligence balancing speed, inhaled air pollution dose, safety, climbing effort, surface quality, and shade.',
   icons: {
-    icon: [
-      { url: '/icons/logo-mark.png', type: 'image/png' },
-      { url: '/icons/icon.svg', type: 'image/svg+xml' },
-    ],
-    apple: [{ url: '/icons/logo-mark.png' }],
+    icon: [{ url: '/icons/logo-mark.png?v=2', sizes: '2048x2048', type: 'image/png' }],
+    shortcut: [{ url: '/icons/logo-mark.png?v=2', sizes: '2048x2048', type: 'image/png' }],
+    apple: [{ url: '/icons/logo-mark.png?v=2', sizes: '2048x2048', type: 'image/png' }],
   },
 };
 
