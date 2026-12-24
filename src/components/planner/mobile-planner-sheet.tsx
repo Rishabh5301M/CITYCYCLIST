@@ -86,7 +86,6 @@ export function MobilePlannerSheet({
   preferencesContent,
 }: MobilePlannerSheetProps) {
   const dragStartY = React.useRef<number | null>(null);
-  const [bikeImgFailed, setBikeImgFailed] = React.useState(false);
 
   const cycleSnap = () => {
     onChangeSnap(snap === 'peek' ? 'mid' : snap === 'mid' ? 'full' : 'peek');
@@ -368,25 +367,13 @@ export function MobilePlannerSheet({
             {/* Mobile "Your ride" Pre-Ride Review View */}
             {tab === 'ride' && selectedAlt ? (
               <div className="space-y-4">
-                <div className="relative flex h-28 items-center justify-between overflow-hidden rounded-2xl border border-border bg-[#F2F1EC] px-4 dark:bg-[#1D2926]">
-                  <div className="z-10 space-y-1">
-                    <span className="inline-flex rounded-full bg-[#FEF4DC] px-2.5 py-0.5 text-[11px] font-semibold text-[#7A4E05] dark:bg-[#332413] dark:text-[#F3B76B]">
-                      Prepared Route
-                    </span>
-                    <div className="text-xs font-medium text-[#5C4332] dark:text-[#D6C3B3]">
-                      {cityName}
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-[#F2F1EC] px-4 py-3 dark:bg-[#1D2926]">
+                  <span className="inline-flex rounded-full bg-[#FEF4DC] px-2.5 py-0.5 text-[11px] font-semibold text-[#7A4E05] dark:bg-[#332413] dark:text-[#F3B76B]">
+                    Prepared Route
+                  </span>
+                  <div className="text-xs font-medium text-[#5C4332] dark:text-[#D6C3B3]">
+                    {cityName}
                   </div>
-                  {!bikeImgFailed ? (
-                    <img
-                      src="/images/urban-bike-top.png"
-                      alt=""
-                      onError={() => setBikeImgFailed(true)}
-                      className="h-full w-32 object-contain object-right"
-                    />
-                  ) : (
-                    <div className="h-14 w-14 rounded-full bg-[#E8A317]/25" aria-hidden="true" />
-                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">

@@ -219,7 +219,6 @@ export function SavedWorkspace() {
   const [loading, setLoading] = React.useState(true);
   const [toast, setToast] = React.useState<string | null>(null);
   const [prefsSavedNotice, setPrefsSavedNotice] = React.useState(false);
-  const [bikeBannerFailed, setBikeBannerFailed] = React.useState(false);
 
   // Filter / search / sort / view / selection state
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -1469,7 +1468,7 @@ export function SavedWorkspace() {
       {/* TAB 4: RIDER PROFILE (Balanced 2-column desktop with warm stone accent) */}
       {tab === 'profile' ? (
         <div className="space-y-6">
-          <div className="relative flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl border border-border bg-[#F2F1EC] px-6 py-4 dark:bg-[#1D2926]">
+          <div className="rounded-2xl border border-border bg-[#F2F1EC] px-6 py-5 dark:bg-[#1D2926]">
             <div className="space-y-1.5">
               <span className="inline-flex rounded-full bg-[#FEF4DC] px-2.5 py-0.5 text-[11px] font-semibold text-[#7A4E05] dark:bg-[#332413] dark:text-[#F3B76B]">
                 Rider Setup · {prefs.bikeType.toUpperCase()}
@@ -1481,14 +1480,6 @@ export function SavedWorkspace() {
                 Saved automatically in this browser for one-tap routing in /planner.
               </p>
             </div>
-            {!bikeBannerFailed ? (
-              <img
-                src="/images/urban-bike-top.png"
-                alt=""
-                onError={() => setBikeBannerFailed(true)}
-                className="hidden h-24 w-44 object-contain object-right sm:block"
-              />
-            ) : null}
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
