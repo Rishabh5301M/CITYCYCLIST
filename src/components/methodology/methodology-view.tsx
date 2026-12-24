@@ -389,7 +389,7 @@ export function MethodologyView() {
                 <details
                   key={m.id}
                   id={m.id}
-                  className="group scroll-mt-20 rounded-lg border border-border bg-surface"
+                  className="group scroll-mt-20 rounded-2xl border border-border bg-surface-solid shadow-sm"
                 >
                   <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                     <div className="space-y-1">

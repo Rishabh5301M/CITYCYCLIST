@@ -42,7 +42,7 @@ export function PoiPanel({
     <Surface
       variant="float"
       padding="sm"
-      className="pointer-events-auto w-72 max-w-[88vw] bg-surface text-xs"
+      className="pointer-events-auto w-72 max-w-[88vw] rounded-2xl bg-surface-popover text-xs backdrop-blur-md dark:bg-[#16201D]/95"
     >
       <div className="flex items-center justify-between border-b border-border pb-2">
         <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">

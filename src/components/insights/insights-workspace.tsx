@@ -11,7 +11,19 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlertTriangle, BarChart3, Leaf, Map as MapIcon, Plus, Trash2 } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  BarChart3,
+  Flame,
+  Leaf,
+  Map as MapIcon,
+  Mountain,
+  Plus,
+  Route,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -192,9 +204,9 @@ export function InsightsWorkspace() {
     { name: 'Two-wheeler (~65 g/km)', grams: personal.co2AvoidedVsTwoWheelerGrams },
   ];
 
-  const primaryBar = isLightMode ? '#0F766E' : '#2DD4BF';
-  const secondaryBar = isLightMode ? '#596A63' : '#93A8A1';
-  const tertiaryBar = isLightMode ? '#79A89B' : '#495E58';
+  const primaryBar = isLightMode ? '#0284C7' : '#0D9488';
+  const secondaryBar = isLightMode ? '#64748B' : '#93A8A1';
+  const tertiaryBar = isLightMode ? '#128760' : '#495E58';
   const gridStroke = isLightMode ? '#DFE5E1' : '#263430';
   const axisStroke = isLightMode ? '#52635C' : '#9AA9A3';
   const tooltipStyle: React.CSSProperties = {
@@ -311,13 +323,30 @@ export function InsightsWorkspace() {
             <>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 {[
-                  { label: 'Planned trips', value: `${personal.tripCount}` },
-                  { label: 'Total distance', value: `${personal.totalDistanceKm} km` },
-                  { label: 'Cumulative ascent', value: `${personal.totalAscentM} m` },
+                  {
+                    label: 'Planned trips',
+                    value: `${personal.tripCount}`,
+                    icon: Activity,
+                    well: 'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300',
+                  },
+                  {
+                    label: 'Total distance',
+                    value: `${personal.totalDistanceKm} km`,
+                    icon: Route,
+                    well: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+                  },
+                  {
+                    label: 'Cumulative ascent',
+                    value: `${personal.totalAscentM} m`,
+                    icon: Mountain,
+                    well: 'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300',
+                  },
                   {
                     label: 'Est. energy / work',
                     value: `${personal.estimatedKcal} kcal`,
                     sub: `${personal.estimatedWorkKj} kJ`,
+                    icon: Flame,
+                    well: 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
                   },
                   {
                     label: 'Avg safety score',
@@ -325,20 +354,34 @@ export function InsightsWorkspace() {
                       personal.avgSafetyScore !== null
                         ? `${personal.avgSafetyScore}/100`
                         : 'Unknown',
+                    icon: ShieldCheck,
+                    well: 'bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300',
                   },
-                ].map((kpi) => (
-                  <Surface key={kpi.label} variant="flat" padding="md">
-                    <div className="text-[11px] text-muted-foreground">{kpi.label}</div>
-                    <div className="mt-1 font-sans text-2xl font-semibold text-foreground tabular-nums">
-                      {kpi.value}
-                    </div>
-                    {kpi.sub ? (
-                      <div className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-                        {kpi.sub}
+                ].map((kpi) => {
+                  const Icon = kpi.icon;
+                  return (
+                    <div key={kpi.label} className="glass-card rounded-2xl p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {kpi.label}
+                        </span>
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${kpi.well}`}
+                        >
+                          <Icon className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
+                        </span>
                       </div>
-                    ) : null}
-                  </Surface>
-                ))}
+                      <div className="mt-2 font-display text-2xl font-bold text-foreground tabular-nums">
+                        {kpi.value}
+                      </div>
+                      {kpi.sub ? (
+                        <div className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                          {kpi.sub}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
 
               <div className="grid gap-4 lg:grid-cols-12">

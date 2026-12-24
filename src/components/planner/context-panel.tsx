@@ -142,7 +142,7 @@ export function ContextPanel({
     <Surface
       variant={onClose ? 'float' : 'flat'}
       padding="md"
-      className="pointer-events-auto max-h-[70vh] w-full max-w-sm space-y-3 overflow-y-auto bg-surface text-xs"
+      className="pointer-events-auto max-h-[70vh] w-full max-w-sm space-y-3 overflow-y-auto rounded-2xl bg-surface-popover text-xs backdrop-blur-md dark:bg-[#16201D]/95"
     >
       {onClose ? (
         <div className="flex items-center justify-between border-b border-border pb-2">

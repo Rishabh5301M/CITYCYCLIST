@@ -56,6 +56,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   React.useEffect(() => {
+    const syncThemeColor = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      const color = isDark ? '#0F1614' : isHome && !scrolled ? '#164DA8' : '#F2F7FC';
+      let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])');
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.name = 'theme-color';
+        document.head.appendChild(meta);
+      }
+      meta.content = color;
+    };
+    syncThemeColor();
+    const obs = new MutationObserver(syncThemeColor);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => obs.disconnect();
+  }, [isHome, scrolled]);
+
+  React.useEffect(() => {
     setOpenMenu(null);
     setMobileMoreOpen(false);
   }, [pathname]);

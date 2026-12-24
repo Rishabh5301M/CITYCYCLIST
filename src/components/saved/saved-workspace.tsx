@@ -219,6 +219,7 @@ export function SavedWorkspace() {
   const [loading, setLoading] = React.useState(true);
   const [toast, setToast] = React.useState<string | null>(null);
   const [prefsSavedNotice, setPrefsSavedNotice] = React.useState(false);
+  const [bikeBannerFailed, setBikeBannerFailed] = React.useState(false);
 
   // Filter / search / sort / view / selection state
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -1173,18 +1174,24 @@ export function SavedWorkspace() {
               />
             </div>
           ) : (
-            <div className="divide-y divide-border">
+            <div className="space-y-2.5 p-3.5">
               {history.map((h) => (
                 <div
                   key={h.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#181A1F] px-4 py-3 text-xs text-white shadow-sm dark:border dark:border-[#293833] dark:bg-[#1D2926]"
                 >
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="truncate text-sm font-medium text-foreground">
-                      {h.originLabel} →{' '}
-                      {h.mode === 'loop' ? `${h.loopKm ?? 5} km Loop` : h.destinationLabel}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2 truncate text-sm font-semibold text-white">
+                      <span className="truncate">{h.originLabel}</span>
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full bg-[#E8A317]"
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">
+                        {h.mode === 'loop' ? `${h.loopKm ?? 5} km Loop` : h.destinationLabel}
+                      </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2 font-sans text-[11px] text-slate-300 tabular-nums">
                       <span>{h.cityId === 'global' ? 'Global' : CITIES[h.cityId].name}</span>
                       <span>· {formatDistance(h.distanceM, prefs.units)}</span>
                       <span>· {(h.durationS / 60).toFixed(1)} min</span>
@@ -1194,17 +1201,20 @@ export function SavedWorkspace() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="secondary"
+                    <button
+                      type="button"
                       onClick={() => void handleStarHistoryEntry(h)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/15 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25"
                     >
-                      <Star className="h-3.5 w-3.5" />
+                      <Star className="h-3.5 w-3.5 text-[#E8A317]" />
                       <span>Save</span>
-                    </Button>
-                    <Button asChild size="sm" variant="ghost">
-                      <Link href={`/planner?${h.queryString}`}>Re-open</Link>
-                    </Button>
+                    </button>
+                    <Link
+                      href={`/planner?${h.queryString}`}
+                      className="inline-flex h-8 items-center rounded-lg border border-white/25 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
+                    >
+                      Re-open
+                    </Link>
                     <ActionMenu
                       label={`Actions for ${h.originLabel} to ${h.destinationLabel}`}
                       items={[
@@ -1456,9 +1466,31 @@ export function SavedWorkspace() {
         </div>
       ) : null}
 
-      {/* TAB 4: RIDER PROFILE (Balanced 2-column desktop) */}
+      {/* TAB 4: RIDER PROFILE (Balanced 2-column desktop with warm stone accent) */}
       {tab === 'profile' ? (
         <div className="space-y-6">
+          <div className="relative flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl border border-border bg-[#F2F1EC] px-6 py-4 dark:bg-[#1D2926]">
+            <div className="space-y-1.5">
+              <span className="inline-flex rounded-full bg-[#FEF4DC] px-2.5 py-0.5 text-[11px] font-semibold text-[#7A4E05] dark:bg-[#332413] dark:text-[#F3B76B]">
+                Rider Setup · {prefs.bikeType.toUpperCase()}
+              </span>
+              <h2 className="font-display text-lg font-bold text-[#141921] dark:text-[#ECF2EF]">
+                Personal Cycling Profile &amp; Comfort Defaults
+              </h2>
+              <p className="text-xs text-[#5C4332] dark:text-[#D6C3B3]">
+                Saved automatically in this browser for one-tap routing in /planner.
+              </p>
+            </div>
+            {!bikeBannerFailed ? (
+              <img
+                src="/images/urban-bike-top.png"
+                alt=""
+                onError={() => setBikeBannerFailed(true)}
+                className="hidden h-24 w-44 object-contain object-right sm:block"
+              />
+            ) : null}
+          </div>
+
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Left Surface: Riding Defaults */}
             <Surface variant="flat" padding="lg" className="space-y-5 text-xs">

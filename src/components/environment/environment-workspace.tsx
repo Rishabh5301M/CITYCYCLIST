@@ -8,6 +8,7 @@ import {
   CartesianGrid,
   ComposedChart,
   Line,
+  ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -17,7 +18,9 @@ import {
 import {
   AlertTriangle,
   ArrowRight,
+  CloudFog,
   CloudRain,
+  CloudSun,
   Droplets,
   Eye,
   MapPin,
@@ -516,7 +519,7 @@ export function EnvironmentWorkspace() {
       .slice(0, 5);
   }, [fixture]);
 
-  const primaryStroke = isLightMode ? '#0F766E' : '#2DD4BF';
+  const primaryStroke = isLightMode ? '#0284C7' : '#2DD4BF';
   const gridStroke = isLightMode ? '#DFE5E1' : '#263430';
   const axisStroke = isLightMode ? '#52635C' : '#9AA9A3';
   const tooltipStyle: React.CSSProperties = {
@@ -730,20 +733,31 @@ export function EnvironmentWorkspace() {
                 {loading && !current ? (
                   <Skeleton className="h-20 w-full rounded-md" />
                 ) : (
-                  <div className="rounded-lg border border-border bg-subtle p-3.5">
-                    <div className="text-[11px] font-medium text-muted-foreground">
-                      {activeSnapshot.title}
+                  <div className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-subtle p-4">
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-muted-foreground">
+                        {activeSnapshot.title}
+                      </div>
+                      <div className="mt-1 font-display text-3xl font-bold text-foreground tabular-nums">
+                        {activeSnapshot.value}{' '}
+                        {activeSnapshot.unit ? (
+                          <span className="font-sans text-xs font-normal text-muted-foreground">
+                            {activeSnapshot.unit}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="mt-1 text-[11px] text-muted-foreground">
+                        {activeSnapshot.note}
+                      </div>
                     </div>
-                    <div className="mt-1 font-sans text-2xl font-semibold text-foreground tabular-nums">
-                      {activeSnapshot.value}{' '}
-                      {activeSnapshot.unit ? (
-                        <span className="font-sans text-xs font-normal text-muted-foreground">
-                          {activeSnapshot.unit}
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="mt-1 text-[11px] text-muted-foreground">
-                      {activeSnapshot.note}
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-teal-950/60 dark:text-teal-300">
+                      {pollutant === 'pm25' || pollutant === 'pm10' ? (
+                        <CloudFog className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+                      ) : pollutant === 'aqi' ? (
+                        <CloudSun className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+                      ) : (
+                        <Wind className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+                      )}
                     </div>
                   </div>
                 )}
@@ -876,6 +890,61 @@ export function EnvironmentWorkspace() {
                       cursor={{ stroke: 'var(--border-strong)', strokeWidth: 1 }}
                       contentStyle={tooltipStyle}
                     />
+                    {pollutant === 'pm25' ? (
+                      <>
+                        <ReferenceArea
+                          yAxisId="primary"
+                          y1={0}
+                          y2={30}
+                          fill="#128760"
+                          fillOpacity={isLightMode ? 0.1 : 0.08}
+                          ifOverflow="hidden"
+                        />
+                        <ReferenceArea
+                          yAxisId="primary"
+                          y1={30}
+                          y2={60}
+                          fill="#E8A317"
+                          fillOpacity={isLightMode ? 0.12 : 0.09}
+                          ifOverflow="hidden"
+                        />
+                        <ReferenceArea
+                          yAxisId="primary"
+                          y1={60}
+                          y2={120}
+                          fill="#6B55CC"
+                          fillOpacity={isLightMode ? 0.12 : 0.09}
+                          ifOverflow="hidden"
+                        />
+                      </>
+                    ) : pollutant === 'pm10' ? (
+                      <>
+                        <ReferenceArea
+                          yAxisId="primary"
+                          y1={0}
+                          y2={50}
+                          fill="#128760"
+                          fillOpacity={isLightMode ? 0.1 : 0.08}
+                          ifOverflow="hidden"
+                        />
+                        <ReferenceArea
+                          yAxisId="primary"
+                          y1={50}
+                          y2={100}
+                          fill="#E8A317"
+                          fillOpacity={isLightMode ? 0.12 : 0.09}
+                          ifOverflow="hidden"
+                        />
+                        <ReferenceArea
+                          yAxisId="primary"
+                          y1={100}
+                          y2={200}
+                          fill="#6B55CC"
+                          fillOpacity={isLightMode ? 0.12 : 0.09}
+                          ifOverflow="hidden"
+                        />
+                      </>
+                    ) : null}
                     {chartData.nowLabel ? (
                       <ReferenceLine
                         x={chartData.nowLabel}
@@ -1098,6 +1167,61 @@ export function EnvironmentWorkspace() {
                       cursor={{ stroke: 'var(--border-strong)', strokeWidth: 1 }}
                       contentStyle={tooltipStyle}
                     />
+                    {pollutant === 'pm25' ? (
+                      <>
+                        <ReferenceArea
+                          yAxisId="primary"
+                          y1={0}
+                          y2={30}
+                          fill="#128760"
+                          fillOpacity={isLightMode ? 0.1 : 0.08}
+                          ifOverflow="hidden"
+                        />
+                        <ReferenceArea
+                          yAxisId="primary"
+                          y1={30}
+                          y2={60}
+                          fill="#E8A317"
+                          fillOpacity={isLightMode ? 0.12 : 0.09}
+                          ifOverflow="hidden"
+                        />
+                        <ReferenceArea
+                          yAxisId="primary"
+                          y1={60}
+                          y2={120}
+                          fill="#6B55CC"
+                          fillOpacity={isLightMode ? 0.12 : 0.09}
+                          ifOverflow="hidden"
+                        />
+                      </>
+                    ) : pollutant === 'pm10' ? (
+                      <>
+                        <ReferenceArea
+                          yAxisId="primary"
+                          y1={0}
+                          y2={50}
+                          fill="#128760"
+                          fillOpacity={isLightMode ? 0.1 : 0.08}
+                          ifOverflow="hidden"
+                        />
+                        <ReferenceArea
+                          yAxisId="primary"
+                          y1={50}
+                          y2={100}
+                          fill="#E8A317"
+                          fillOpacity={isLightMode ? 0.12 : 0.09}
+                          ifOverflow="hidden"
+                        />
+                        <ReferenceArea
+                          yAxisId="primary"
+                          y1={100}
+                          y2={200}
+                          fill="#6B55CC"
+                          fillOpacity={isLightMode ? 0.12 : 0.09}
+                          ifOverflow="hidden"
+                        />
+                      </>
+                    ) : null}
                     {chartData.nowLabel ? (
                       <ReferenceLine
                         x={chartData.nowLabel}

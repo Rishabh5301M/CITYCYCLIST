@@ -16,7 +16,6 @@ import {
 import { ArrowRight, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Surface } from '@/components/ui/surface';
 import { scoreDepartureWindows } from '@/lib/engines';
 import type { PlannerCitySelection } from '@/lib/planner/url-state';
 import type { EnvHourlyPoint, RoutedAlternative } from '@/types/citycyclist';
@@ -87,7 +86,7 @@ export function DeparturePlanner({
   const recommended = windows.find((w) => w.isRecommended) ?? windows[0] ?? null;
 
   return (
-    <Surface variant="flat" padding="lg" className="space-y-4">
+    <div className="glass-card space-y-4 rounded-2xl p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -125,30 +124,32 @@ export function DeparturePlanner({
               <ComposedChart data={chronoData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" />
                 <XAxis dataKey="label" stroke="var(--text-secondary)" fontSize={11} />
-                <YAxis yAxisId="left" stroke="var(--brand-primary)" fontSize={11} unit="µg" />
-                <YAxis yAxisId="right" orientation="right" stroke="#D18A38" fontSize={11} unit="°C" />
+                <YAxis yAxisId="left" stroke={isDark ? '#5EEAD4' : '#0284C7'} fontSize={11} unit="µg" />
+                <YAxis yAxisId="right" orientation="right" stroke="#E8A317" fontSize={11} unit="°C" />
                 <Tooltip
-                  cursor={{ fill: 'rgba(15, 118, 110, 0.08)' }}
+                  cursor={{ fill: isDark ? 'rgba(13, 148, 136, 0.14)' : 'rgba(2, 132, 199, 0.08)' }}
                   contentStyle={{
-                    backgroundColor: 'var(--bg-surface)',
-                    border: '1px solid var(--border-strong)',
-                    borderRadius: 10,
-                    fontSize: 11,
-                    color: 'var(--text-primary)',
+                    backgroundColor: isDark ? '#16201D' : '#181A1F',
+                    border: isDark ? '1px solid #293833' : '1px solid #272C35',
+                    borderRadius: 12,
+                    fontSize: 12,
+                    color: '#FFFFFF',
                   }}
+                  itemStyle={{ color: '#FFFFFF' }}
+                  labelStyle={{ color: '#CBD5E1' }}
                 />
-                <Bar yAxisId="left" dataKey="dose" name="Est. Inhaled Dose (µg)" radius={[4, 4, 0, 0]}>
+                <Bar yAxisId="left" dataKey="dose" name="Est. Inhaled Dose (µg)" radius={[6, 6, 0, 0]}>
                   {chronoData.map((entry, idx) => (
                     <Cell
                       key={idx}
                       fill={
                         entry.isRec
                           ? isDark
-                            ? '#2DD4BF'
-                            : '#0F766E'
+                            ? '#0D9488'
+                            : '#0284C7'
                           : isDark
-                            ? '#495E58'
-                            : '#93A8A1'
+                            ? '#3B4E49'
+                            : '#94A3B8'
                       }
                     />
                   ))}
@@ -158,8 +159,8 @@ export function DeparturePlanner({
                   type="monotone"
                   dataKey="temp"
                   name="Feels Like (°C)"
-                  stroke="#D18A38"
-                  strokeWidth={2}
+                  stroke="#E8A317"
+                  strokeWidth={2.2}
                   dot={false}
                 />
               </ComposedChart>
@@ -283,6 +284,6 @@ export function DeparturePlanner({
           </div>
         </>
       )}
-    </Surface>
+    </div>
   );
 }

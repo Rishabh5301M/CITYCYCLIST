@@ -1,5 +1,5 @@
-const CACHE_NAME = 'citycyclist-shell-v1';
-const SHELL_ASSETS = ['/icons/icon.svg'];
+const CACHE_NAME = 'citycyclist-shell-v2';
+const SHELL_ASSETS = ['/icons/logo-mark.png', '/icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

@@ -86,6 +86,7 @@ export function MobilePlannerSheet({
   preferencesContent,
 }: MobilePlannerSheetProps) {
   const dragStartY = React.useRef<number | null>(null);
+  const [bikeImgFailed, setBikeImgFailed] = React.useState(false);
 
   const cycleSnap = () => {
     onChangeSnap(snap === 'peek' ? 'mid' : snap === 'mid' ? 'full' : 'peek');
@@ -120,7 +121,7 @@ export function MobilePlannerSheet({
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex flex-col rounded-t-[16px] border-t border-cc-border-strong bg-surface shadow-float transition-[height] duration-200 md:hidden ${SNAP_HEIGHT[snap]}`}
+      className={`fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex flex-col rounded-t-[22px] border-t border-cc-border-strong bg-surface-popover shadow-float backdrop-blur-md transition-[height] duration-200 md:hidden dark:bg-[#16201D]/95 ${SNAP_HEIGHT[snap]}`}
       aria-label="Route planner sheet"
     >
       {/* Drag Handle */}
@@ -367,23 +368,38 @@ export function MobilePlannerSheet({
             {/* Mobile "Your ride" Pre-Ride Review View */}
             {tab === 'ride' && selectedAlt ? (
               <div className="space-y-4">
+                <div className="relative flex h-28 items-center justify-between overflow-hidden rounded-2xl border border-border bg-[#F2F1EC] px-4 dark:bg-[#1D2926]">
+                  <div className="z-10 space-y-1">
+                    <span className="inline-flex rounded-full bg-[#FEF4DC] px-2.5 py-0.5 text-[11px] font-semibold text-[#7A4E05] dark:bg-[#332413] dark:text-[#F3B76B]">
+                      Prepared Route
+                    </span>
+                    <div className="text-xs font-medium text-[#5C4332] dark:text-[#D6C3B3]">
+                      {cityName}
+                    </div>
+                  </div>
+                  {!bikeImgFailed ? (
+                    <img
+                      src="/images/urban-bike-top.png"
+                      alt=""
+                      onError={() => setBikeImgFailed(true)}
+                      className="h-full w-32 object-contain object-right"
+                    />
+                  ) : (
+                    <div className="h-14 w-14 rounded-full bg-[#E8A317]/25" aria-hidden="true" />
+                  )}
+                </div>
+
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-brand">
-                    Prepared Route
-                  </span>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-base font-bold text-foreground">
+                      {originLabel} → {destLabel}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">{selectedAlt.route.label}</p>
+                  </div>
                   <ProvenanceBadge provenance={envProv} />
                 </div>
 
-                <div>
-                  <h3 className="text-base font-semibold text-foreground">
-                    {originLabel} → {destLabel}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {cityName} · {selectedAlt.route.label}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-subtle p-3 text-center font-sans tabular-nums">
+                <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border bg-[#F2F1EC] p-3 text-center font-sans tabular-nums dark:bg-[#1D2926]">
                   <div>
                     <div className="text-xl font-semibold text-foreground">
                       {(selectedAlt.effortSummary.totalDistanceM / 1000).toFixed(1)}

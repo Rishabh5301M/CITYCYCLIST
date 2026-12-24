@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { AppShell } from '@/components/layout/app-shell';
 import { SwRegister } from '@/components/layout/sw-register';
@@ -23,10 +23,24 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-mono',
 });
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F2F7FC' },
+    { media: '(prefers-color-scheme: dark)', color: '#0F1614' },
+  ],
+};
+
 export const metadata: Metadata = {
   title: 'CityCyclist — Multi-Objective Cycling Route Intelligence',
   description:
     'Urban cycling route planning and mobility intelligence balancing speed, inhaled air pollution dose, safety, climbing effort, surface quality, and shade.',
+  icons: {
+    icon: [
+      { url: '/icons/logo-mark.png', type: 'image/png' },
+      { url: '/icons/icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: [{ url: '/icons/logo-mark.png' }],
+  },
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('citycyclist:v1:theme');if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`;

@@ -438,7 +438,7 @@ export function DiagnosticsView({ supabaseActive }: DiagnosticsViewProps) {
       </Surface>
 
       {/* Collapsible Developer Engine Sandboxes */}
-      <details className="group rounded-lg border border-border bg-surface">
+      <details className="group rounded-2xl border border-border bg-surface-solid shadow-sm">
         <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           <div>
             <h2 className="text-sm font-semibold text-foreground">Developer Engine Sandboxes</h2>

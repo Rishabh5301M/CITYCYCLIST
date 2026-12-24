@@ -85,7 +85,7 @@ export function LayersDrawer({
     <Surface
       variant="float"
       padding="sm"
-      className="pointer-events-auto max-h-[65vh] w-72 max-w-[88vw] overflow-y-auto bg-surface-popover text-xs"
+      className="pointer-events-auto max-h-[65vh] w-72 max-w-[88vw] overflow-y-auto rounded-2xl bg-surface-popover text-xs backdrop-blur-md dark:bg-[#16201D]/95"
     >
       <div className="flex items-center justify-between border-b border-border pb-2">
         <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">

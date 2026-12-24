@@ -15,10 +15,15 @@ import {
   FileJson,
   FileText,
   GitCompare,
+  Leaf,
   Plus,
+  ShieldCheck,
   SquareDashed,
   Trash2,
+  Trees,
+  TrendingDown,
   X,
+  Zap,
 } from 'lucide-react';
 import { ActionMenu, type ActionMenuItem } from '@/components/ui/action-menu';
 import { Badge } from '@/components/ui/badge';
@@ -109,6 +114,25 @@ function getDistinguishingAdvantage(alt: RoutedAlternative): string {
   if (alt.winnerBadges.includes('Smoothest')) return 'Smoothest mapped surface';
   if (alt.whySelected[0]) return alt.whySelected[0];
   return 'Balanced trade-off option';
+}
+
+function getProfileIcon(profileId: RouteProfileId) {
+  switch (profileId) {
+    case 'fastest':
+      return Zap;
+    case 'cleanest':
+    case 'beginner':
+      return Leaf;
+    case 'flattest':
+      return TrendingDown;
+    case 'safest':
+    case 'quietest':
+      return ShieldCheck;
+    case 'coolest':
+      return Trees;
+    default:
+      return Zap;
+  }
 }
 
 function AccordionSection({
@@ -285,41 +309,48 @@ export function PlannerSidebar({
                   const isSel = alt.route.id === selectedAlt?.route.id;
                   const style = ROUTE_VISUAL_STYLES[alt.route.profileId];
                   const advantage = getDistinguishingAdvantage(alt);
+                  const ProfileIcon = getProfileIcon(alt.route.profileId);
 
                   return (
                     <button
                       key={alt.route.id}
                       type="button"
                       onClick={() => onSelectRoute(alt.route.id)}
-                      className={`w-full min-w-0 overflow-hidden rounded-lg border p-3 text-left transition-colors ${
+                      className={`w-full min-w-0 overflow-hidden rounded-2xl border p-3.5 text-left transition-all ${
                         isSel
-                          ? 'border-sky-accent bg-[var(--brand-soft)]/50'
+                          ? 'border-sky-accent bg-[var(--brand-soft)]/55 shadow-sm dark:border-[#2DD4BF]/60'
                           : 'border-border bg-surface-solid hover:border-cc-border-strong hover:bg-subtle/60'
                       }`}
                     >
                       <div className="flex min-w-0 items-center justify-between gap-2">
-                        <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                          <span
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg"
+                            style={{ backgroundColor: style.lightBadgeBg, color: style.lightBadgeFg }}
+                          >
+                            <ProfileIcon className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                          </span>
                           <RouteSwatch
                             profileId={alt.route.profileId}
                             labelOverride={alt.route.label}
                           />
                         </div>
                         {alt.route.isParetoOptimal ? (
-                          <Badge variant="measured" className="shrink-0 px-2 py-0 text-[11px]">
+                          <span className="shrink-0 rounded-full bg-[#E6F4EF] px-2 py-0.5 text-[11px] font-semibold text-[#0E694A] dark:bg-[#122B25] dark:text-[#5BD0B2]">
                             Pareto
-                          </Badge>
+                          </span>
                         ) : (
-                          <Badge variant="unknown" className="shrink-0 px-2 py-0 text-[11px]">
+                          <span className="shrink-0 rounded-full bg-[#FEF4DC] px-2 py-0.5 text-[11px] font-semibold text-[#7A4E05] dark:bg-[#332413] dark:text-[#F3B76B]">
                             Rank {alt.paretoRank}
-                          </Badge>
+                          </span>
                         )}
                       </div>
 
-                      <div className="mt-2 flex min-w-0 items-baseline justify-between gap-2 font-sans tabular-nums">
-                        <span className="text-base font-semibold text-foreground">
+                      <div className="mt-2.5 flex min-w-0 items-baseline justify-between gap-2 font-sans tabular-nums">
+                        <span className="font-display text-xl font-bold tracking-tight text-foreground">
                           {(alt.effortSummary.totalDurationS / 60).toFixed(0)} min
                         </span>
-                        <span className="shrink-0 text-xs text-muted-foreground">
+                        <span className="shrink-0 text-xs font-medium text-muted-foreground">
                           {(alt.effortSummary.totalDistanceM / 1000).toFixed(2)} km
                         </span>
                       </div>
@@ -331,7 +362,7 @@ export function PlannerSidebar({
                         <span className="dark:text-[var(--text-primary)]">{advantage}</span>
                       </p>
 
-                      <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-1.5 font-sans text-[11px] tabular-nums text-muted-foreground">
+                      <div className="mt-2.5 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F2F1EC] px-2.5 py-1.5 font-sans text-[11px] font-medium tabular-nums text-[#5C4332] dark:bg-[#1D2926] dark:text-[#D6C3B3]">
                         <span className="shrink-0">↑ {alt.effortSummary.totalAscentM.toFixed(0)} m</span>
                         <span className="shrink-0">
                           {alt.pollutionSummary.inhaledDoseUg !== null

@@ -175,7 +175,7 @@ export function JourneyBar({
   onOpenAssistant,
 }: JourneyBarProps) {
   return (
-    <div className="hidden items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 md:flex">
+    <div className="glass-nav hidden items-center justify-between gap-2 border-b border-border px-3 py-2 md:flex">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <Button
           type="button"
