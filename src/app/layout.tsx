@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import { AppShell } from '@/components/layout/app-shell';
+import { SwRegister } from '@/components/layout/sw-register';
 import './globals.css';
 
 const inter = Inter({
@@ -28,6 +29,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen bg-canvas text-foreground font-sans antialiased">
+        <SwRegister />
         <AppShell>{children}</AppShell>
       </body>
     </html>
